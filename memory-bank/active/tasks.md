@@ -66,7 +66,7 @@ Eliminate duplicate DOM `jmp-*` SVG IDs when byte-identical Mermaid diagrams rep
    - Verify no hard-wrapped prose paragraphs, no clarifying parentheticals in headings, tilde fences for nested Markdown examples, and zero legacy/migration prose (`output_dir` does not appear in `README.md`).
 3. Update `memory-bank/active/release-notes-v1.0.0.md` line 5 to replace `"Two identical diagrams on one page share one SVG id. Distinct diagrams do not."` with accurate wording reflecting per-page deduplication (`jmp-<stem>`, `jmp-<stem>-2`, … for repeated identical inline diagrams).
 
-### 3. Real-site verification on `../devblog`, headless Chromium screenshots, and PR #71 body revision — prose/policy
+### 3. Real-site verification on `../devblog`, headless Chromium screenshots, and PR #71 body revision — prose/policy ✅
 
 - Files: PR #71 body via `gh pr edit 71`; temporary build/screenshot artifacts in `.scratch/devblog-proof/` (untracked, never committed); temporary edits in `../devblog` restored cleanly before completion
 - No tests: prose/policy artifact
@@ -117,6 +117,6 @@ No new runtime or test dependencies. Tooling for Step 3 verification was already
 - [x] Implementation plan complete
 - [x] Technology validation complete
 - [x] Pre-Mortem complete
-- [ ] Preflight
-- [ ] Build
+- [x] Preflight
+- [x] Build
 - [ ] QA

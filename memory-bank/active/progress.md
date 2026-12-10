@@ -117,5 +117,20 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - IDs are unique per document's content, not per rendered HTML page. A layout that prints several posts' content in full can still repeat an ID
     - Devblog builds write to devblog's cwd-relative `.jekyll-cache`, which `git status` does not show
 
+## 2026-12-10 - BUILD (REWORK) - COMPLETE
+
+* Work completed
+    - Unit 1 (TDD): Added per-document inline SVG ID deduplication (`<cache_key>-2`, `<cache_key>-3`, …) in `Processor#process_content` / `#convert_block` / `#render_stem`, keeping `file` mode and separate documents unsuffixed, and converting in forward order before reverse-splicing.
+    - Unit 2: Rewrote `README.md` as a scannable user guide (complete commented config block up front, proper Markdown sections instead of numbered prose lists, zero parentheticals in headings, ISO 24495 + ASD-STE100 + `markdown-style.mdc`) and updated `memory-bank/active/release-notes-v1.0.0.md`.
+    - Unit 3: Built `../devblog` across all 6 `file | inline` × `light | dark | auto` combinations, verified HTML/SVG assertions on `the-load-bearing-pipeline-was-human` (4 diagrams) and `all-it-took-was-broken-firmware` (3 diagrams), captured and visually inspected headless Chromium light/dark screenshots, verified real `mmdc` + Kramdown duplicate inline deduplication (`74/74` unique `jmp-*` IDs), restored `../devblog` cleanly, and revised PR #71 with attached screenshot proof.
+    - Full verification: `bundle exec rspec` (491 examples, 0 failures, 520/520 lines), `bundle exec rubocop` (26 files, 0 offenses), `bundle exec mutant run` (4456/4456 kills, 0 alive, 100.00% coverage).
+* Decisions made
+    - Used `if count` presence check in `render_stem` rather than `occurrence == 1`, avoiding the equivalent Mutant survivor (`<= 1`) identified by Preflight.
+    - Folded Preflight Advisories #1 and #2 into `README.md` and `release-notes-v1.0.0.md` for exact caching and per-document ID scoping claims.
+* Insights
+    - `../devblog` uses `jekyll-loading-lazy`, so Chromium verification needed to scroll diagrams into view to trigger lazy `<img>` loading in `file` mode.
+    - Switching `../devblog` from `file` to `inline` reused all cached SVGs (45 diagrams converted in 1–2s with zero extra `mmdc` runs) and produced pixel-identical dimensions (`560×271` and `560×262`) across modes.
+
+
 
 
