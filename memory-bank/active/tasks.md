@@ -155,7 +155,7 @@ flowchart LR
 3. Write tests and run red: Implement all assertions in `spec/jekyll_mermaid_prebuild/configuration_spec.rb` and run `bundle exec rspec spec/jekyll_mermaid_prebuild/configuration_spec.rb` to confirm new tests fail.
 4. Write code and run green: Implement `parse_output` and `normalize_output_mode` and wire `initialize` to `parse_output(config[OUTPUT_YAML_KEY])`; run `configuration_spec.rb` until green.
 
-### 2. MmdcWrapper `--svgId` support — executable
+### 2. MmdcWrapper `--svgId` support — executable ✅
 
 - Files: `lib/jekyll-mermaid-prebuild/mmdc_wrapper.rb`, `spec/jekyll_mermaid_prebuild/mmdc_wrapper_spec.rb`
 - Creative ref: `memory-bank/active/creative/creative-inline-svg.md`
