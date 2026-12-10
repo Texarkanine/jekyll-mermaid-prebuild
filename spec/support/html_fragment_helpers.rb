@@ -18,7 +18,7 @@ module HtmlFragmentHelpers
   # @param html [String]
   # @return [Array<REXML::Element>]
   def mermaid_figures(html)
-    REXML::XPath.match(parse_html_fragment(html), "//figure[@class='mermaid-diagram']")
+    REXML::XPath.match(parse_html_fragment(html), "//figure[@class='jmp-diagram']")
   end
 
   # @param figure [REXML::Element]
@@ -36,6 +36,23 @@ module HtmlFragmentHelpers
   # @return [REXML::Element, nil]
   def anchor_img(anchor)
     REXML::XPath.first(anchor, "./img")
+  end
+
+  # @param figure [REXML::Element]
+  # @param css_class [String, nil]
+  # @return [Array<REXML::Element>]
+  def figure_divs(figure, css_class: nil)
+    if css_class
+      REXML::XPath.match(figure, "./div[@class='#{css_class}']")
+    else
+      REXML::XPath.match(figure, "./div")
+    end
+  end
+
+  # @param element [REXML::Element]
+  # @return [Array<REXML::Element>]
+  def element_svgs(element)
+    REXML::XPath.match(element, ".//svg")
   end
 
   # @param html [String]

@@ -413,6 +413,44 @@ RSpec.describe JekyllMermaidPrebuild::MmdcWrapper do
       described_class.render("graph TD\nA-->B", "/tmp/out.svg", theme: :dark)
     end
 
+    it "passes -I when svg_id is present for the default theme" do
+      expect(Open3).to receive(:capture3).with(
+        "mmdc", "-i", a_string_matching(/\.mmd\z/), "-o", "/tmp/out.svg", "-e", "svg",
+        "-I", "jmp-abc12345"
+      ).and_return(["", "", status_ok])
+
+      described_class.render(
+        "graph TD\nA-->B", "/tmp/out.svg", theme: :default, svg_id: "jmp-abc12345"
+      )
+    end
+
+    it "passes -I after -t dark when svg_id is present" do
+      expect(Open3).to receive(:capture3).with(
+        "mmdc", "-i", a_string_matching(/\.mmd\z/), "-o", "/tmp/out.svg", "-e", "svg",
+        "-t", "dark", "-I", "jmp-abc12345-dark"
+      ).and_return(["", "", status_ok])
+
+      described_class.render(
+        "graph TD\nA-->B", "/tmp/out.svg", theme: :dark, svg_id: "jmp-abc12345-dark"
+      )
+    end
+
+    it "omits -I when svg_id is nil" do
+      expect(Open3).to receive(:capture3).with(
+        "mmdc", "-i", a_string_matching(/\.mmd\z/), "-o", "/tmp/out.svg", "-e", "svg"
+      ).and_return(["", "", status_ok])
+
+      described_class.render("graph TD\nA-->B", "/tmp/out.svg", svg_id: nil)
+    end
+
+    it "omits -I when svg_id is empty" do
+      expect(Open3).to receive(:capture3).with(
+        "mmdc", "-i", a_string_matching(/\.mmd\z/), "-o", "/tmp/out.svg", "-e", "svg"
+      ).and_return(["", "", status_ok])
+
+      described_class.render("graph TD\nA-->B", "/tmp/out.svg", svg_id: "")
+    end
+
     it "returns false when mmdc fails" do
       bad = instance_double(Process::Status, success?: false)
       allow(Open3).to receive(:capture3).and_return(["", "err", bad])

@@ -38,7 +38,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
     context "when SVG needs to be generated" do
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, "<svg>generated</svg>")
           true
         end
@@ -58,7 +58,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
         expect(JekyllMermaidPrebuild::MmdcWrapper).to have_received(:render).with(
           mermaid_source,
           File.join(cache_dir, "#{cache_key}.svg"),
-          theme: :default
+          theme: :default, svg_id: "jmp-#{cache_key}"
         )
       end
 
@@ -112,7 +112,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
         expect(JekyllMermaidPrebuild::MmdcWrapper).to have_received(:render).with(
           mermaid_source,
           File.join(cache_dir, "#{cache_key}.svg"),
-          theme: :default
+          theme: :default, svg_id: "jmp-#{cache_key}"
         )
       end
 
@@ -149,7 +149,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
         expect(JekyllMermaidPrebuild::MmdcWrapper).to have_received(:render).with(
           mermaid_source,
           File.join(cache_dir, "#{cache_key}.svg"),
-          theme: :dark
+          theme: :dark, svg_id: "jmp-#{cache_key}"
         )
       end
 
@@ -214,6 +214,8 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
         expect(light_svg).to include("background-color: #fff0aa;")
         expect(dark_svg).to include("background-color: black;")
         expect(dark_svg).not_to include("background-color: white")
+        expect(light_svg).to include("#jmp-#{cache_key} foreignObject{overflow:visible;}")
+        expect(dark_svg).to include("#jmp-#{cache_key}-dark foreignObject{overflow:visible;}")
       end
 
       it "renders the light variant with the default theme" do
@@ -222,7 +224,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
         expect(JekyllMermaidPrebuild::MmdcWrapper).to have_received(:render).with(
           mermaid_source,
           File.join(cache_dir, "#{cache_key}.svg"),
-          theme: :default
+          theme: :default, svg_id: "jmp-#{cache_key}"
         )
       end
 
@@ -232,7 +234,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
         expect(JekyllMermaidPrebuild::MmdcWrapper).to have_received(:render).with(
           mermaid_source,
           File.join(cache_dir, "#{cache_key}-dark.svg"),
-          theme: :dark
+          theme: :dark, svg_id: "jmp-#{cache_key}-dark"
         )
       end
 
@@ -242,18 +244,19 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
         expect(JekyllMermaidPrebuild::MmdcWrapper).to have_received(:render).with(
           "flowchart LR\nX-->Y",
           anything,
-          theme: :default
+          theme: :default, svg_id: "jmp-#{cache_key}"
         )
         expect(JekyllMermaidPrebuild::MmdcWrapper).to have_received(:render).with(
           "flowchart LR\nX-->Y",
           anything,
-          theme: :dark
+          theme: :dark, svg_id: "jmp-#{cache_key}-dark"
         )
       end
 
       it "post-processes the light variant" do
         paths = generator.generate(mermaid_source, cache_key)
-        expect(File.read(paths[cache_key])).to include("text-align:center")
+        centered = "#jmp-#{cache_key} foreignObject > div{display:block !important;text-align:center;}"
+        expect(File.read(paths[cache_key])).to include(centered)
       end
 
       context "when light exists but dark does not" do
@@ -283,8 +286,8 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       context "when dark render fails after light succeeds" do
         before do
-          allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, theme: :default|
-            if theme == :dark
+          allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **opts|
+            if opts[:theme] == :dark
               false
             else
               File.write(output_path, "<svg>light</svg>")
@@ -325,7 +328,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, svg_with_edge_labels)
           true
         end
@@ -355,7 +358,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, svg_with_edge_labels)
           true
         end
@@ -370,13 +373,13 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
     context "when post-processing leaves content unchanged" do
       let(:already_processed) do
         '<svg style="background-color: white;"><style>' \
-          "foreignObject > div{display:block !important;text-align:center;}" \
-          "foreignObject{overflow:visible;}</style></svg>"
+          "#jmp-noopcache1 foreignObject > div{display:block !important;text-align:center;}" \
+          "#jmp-noopcache1 foreignObject{overflow:visible;}</style></svg>"
       end
 
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, already_processed)
           true
         end
@@ -401,7 +404,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, svg_with_edge_labels)
           true
         end
@@ -422,7 +425,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, svg_with_style)
           true
         end
@@ -430,12 +433,13 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       it "injects text-centering CSS into the SVG" do
         paths = generator.generate(mermaid_source, cache_key)
-        expect(File.read(paths[cache_key])).to include("text-align:center")
+        centered = "#jmp-#{cache_key} foreignObject > div{display:block !important;text-align:center;}"
+        expect(File.read(paths[cache_key])).to include(centered)
       end
 
       it "injects foreignObject overflow:visible CSS into the SVG" do
         paths = generator.generate(mermaid_source, cache_key)
-        expect(File.read(paths[cache_key])).to include("overflow:visible")
+        expect(File.read(paths[cache_key])).to include("#jmp-#{cache_key} foreignObject{overflow:visible;}")
       end
 
       it "always applies the configured light chart background" do
@@ -470,7 +474,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, svg_with_style)
           true
         end
@@ -497,7 +501,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
 
       before do
         FileUtils.mkdir_p(cache_dir)
-        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path|
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **_opts|
           File.write(output_path, svg_with_style)
           true
         end
@@ -519,6 +523,17 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
   end
 
   describe "#build_figure_html" do
+    let(:auto_css) do
+      <<~CSS
+        .jmp-diagram__light { display: inline; }
+        .jmp-diagram__dark { display: none; }
+        @media (prefers-color-scheme: dark) {
+          .jmp-diagram__light { display: none; }
+          .jmp-diagram__dark { display: inline; }
+        }
+      CSS
+    end
+
     it "generates figure with linked image" do
       html = generator.build_figure_html("/assets/svg/abc.svg")
 
@@ -535,23 +550,98 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
     it "omits dual-theme markup when dark_url is omitted" do
       html = generator.build_figure_html("/assets/svg/abc.svg")
 
-      expect(html).not_to include("mermaid-diagram__dark")
-      expect(html).not_to include("mermaid-diagram__light")
+      expect(html).not_to include("jmp-diagram__dark")
+      expect(html).not_to include("jmp-diagram__light")
       expect(html).not_to include("@media")
     end
 
     it "emits two links and prefers-color-scheme CSS when dark_url is set" do
       html = generator.build_figure_html("/assets/svg/abc.svg", dark_url: "/assets/svg/abc-dark.svg")
 
-      expect(prefers_color_scheme_dark_rule?(html)).to be(true)
+      expect(html).to include(auto_css)
       figures = mermaid_figures(html)
       expect(figures.size).to eq(1)
-      light = figure_anchors(figures.first, css_class: "mermaid-diagram__light").first
-      dark = figure_anchors(figures.first, css_class: "mermaid-diagram__dark").first
+      light = figure_anchors(figures.first, css_class: "jmp-diagram__light").first
+      dark = figure_anchors(figures.first, css_class: "jmp-diagram__dark").first
       expect(light.attributes["href"]).to eq("/assets/svg/abc.svg")
       expect(dark.attributes["href"]).to eq("/assets/svg/abc-dark.svg")
       expect(anchor_img(light).attributes["src"]).to eq("/assets/svg/abc.svg")
       expect(anchor_img(dark).attributes["src"]).to eq("/assets/svg/abc-dark.svg")
+    end
+  end
+
+  describe "#build_inline_figure_html" do
+    let(:light_svg) { '<svg id="jmp-abc"><style>#jmp-abc{fill:#333;}</style><g/></svg>' }
+    let(:dark_svg) { '<svg id="jmp-abc-dark"><style>#jmp-abc-dark{fill:#eee;}</style><g/></svg>' }
+
+    it "embeds one svg in a jmp-diagram figure" do
+      html = generator.build_inline_figure_html(light_svg)
+      figures = mermaid_figures(html)
+
+      expect(figures.size).to eq(1)
+      expect(figure_anchors(figures.first)).to be_empty
+      expect(figure_divs(figures.first)).to be_empty
+      svgs = element_svgs(figures.first)
+      expect(svgs.size).to eq(1)
+      expect(svgs.first.attributes["id"]).to eq("jmp-abc")
+    end
+
+    it "omits link, image, and theme-toggle markup for a single svg" do
+      html = generator.build_inline_figure_html(light_svg)
+
+      expect(html).not_to include("<a")
+      expect(html).not_to include("<img")
+      expect(html).not_to include("jmp-diagram__light")
+      expect(html).not_to include("jmp-diagram__dark")
+      expect(html).not_to include("@media")
+    end
+
+    it "wraps light and dark svgs in variant divs" do
+      html = generator.build_inline_figure_html(light_svg, dark_svg_markup: dark_svg)
+      figures = mermaid_figures(html)
+      light_div = figure_divs(figures.first, css_class: "jmp-diagram__light").first
+      dark_div = figure_divs(figures.first, css_class: "jmp-diagram__dark").first
+
+      expect(figures.size).to eq(1)
+      expect(prefers_color_scheme_dark_rule?(html)).to be(true)
+      expect(element_svgs(light_div).first.attributes["id"]).to eq("jmp-abc")
+      expect(element_svgs(dark_div).first.attributes["id"]).to eq("jmp-abc-dark")
+      expect(figure_anchors(figures.first)).to be_empty
+    end
+
+    it "toggles variant divs with prefers-color-scheme" do
+      html = generator.build_inline_figure_html(light_svg, dark_svg_markup: dark_svg)
+
+      expect(html).to include(".jmp-diagram__light { display: block; }")
+      expect(html).to include(".jmp-diagram__dark { display: none; }")
+      expect(html).to include(".jmp-diagram__light { display: none; }")
+      expect(html).to include(".jmp-diagram__dark { display: block; }")
+    end
+
+    it "collapses every whitespace-only gap to one newline" do
+      svg = "<svg id=\"jmp-a\">\n \n\n<g/>\n\n</svg>"
+      html = generator.build_inline_figure_html(svg)
+      figure = html[%r{<figure\b.*?</figure>}m]
+
+      expect(figure).to include("<svg id=\"jmp-a\">\n<g/>\n</svg>")
+    end
+
+    it "does not emit a blank line inside a single inline figure" do
+      html = generator.build_inline_figure_html("<svg id=\"jmp-abc\">\n\n<g/></svg>")
+      figure = html[%r{<figure\b.*?</figure>}m]
+
+      expect(figure).not_to match(/\n\s*\n/)
+    end
+
+    it "does not emit a blank line inside a dual inline figure" do
+      html = generator.build_inline_figure_html(
+        "<svg id=\"jmp-a\"><g/></svg>",
+        dark_svg_markup: "<svg id=\"jmp-a-dark\">\n\n<g/></svg>"
+      )
+      figure = html[%r{<figure\b.*?</figure>}m]
+
+      expect(figure).not_to match(/\n\s*\n/)
+      expect(figure).to include("jmp-a-dark")
     end
   end
 end

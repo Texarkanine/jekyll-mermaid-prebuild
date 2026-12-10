@@ -45,11 +45,13 @@ module JekyllMermaidPrebuild
     # Always applied, idempotent.
     #
     # @param svg_string [String] full SVG document from mmdc
+    # @param svg_id [String, nil] prefix the rule with this id; unscoped when nil or empty
     # @return [String] SVG with overflow rule injected, or original on no-op / error
-    def self.ensure_foreignobject_overflow(svg_string)
-      return svg_string if svg_string.include?(OVERFLOW_RULE)
+    def self.ensure_foreignobject_overflow(svg_string, svg_id: nil)
+      rule = scoped_css_rule(OVERFLOW_RULE, svg_id)
+      return svg_string if svg_string.include?(rule)
 
-      svg_string.sub("</style>", "#{OVERFLOW_RULE}</style>")
+      svg_string.sub("</style>", "#{rule}</style>")
     rescue StandardError
       svg_string
     end
@@ -62,14 +64,26 @@ module JekyllMermaidPrebuild
     # Idempotent: no visual effect when foreignObject width matches text width.
     #
     # @param svg_string [String] full SVG document from mmdc
+    # @param svg_id [String, nil] prefix the rule with this id; unscoped when nil or empty
     # @return [String] SVG with centering rule injected, or original on no-op / error
-    def self.ensure_text_centering(svg_string)
-      return svg_string if svg_string.include?(CENTERING_RULE)
+    def self.ensure_text_centering(svg_string, svg_id: nil)
+      rule = scoped_css_rule(CENTERING_RULE, svg_id)
+      return svg_string if svg_string.include?(rule)
 
-      svg_string.sub("</style>", "#{CENTERING_RULE}</style>")
+      svg_string.sub("</style>", "#{rule}</style>")
     rescue StandardError
       svg_string
     end
+
+    # @param rule [String] unscoped CSS rule body
+    # @param svg_id [String, nil]
+    # @return [String]
+    def self.scoped_css_rule(rule, svg_id)
+      return rule if svg_id.nil? || svg_id.empty?
+
+      "##{svg_id} #{rule}"
+    end
+    private_class_method :scoped_css_rule
 
     # Replace `background-color: white` on the root <svg> style attribute with a caller-supplied
     # CSS color (already sanitized by Configuration). Idempotent when mmdc output no longer contains

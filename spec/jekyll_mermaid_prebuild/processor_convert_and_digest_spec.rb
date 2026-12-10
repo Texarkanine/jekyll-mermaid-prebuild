@@ -60,11 +60,19 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
     it "omits edge_label_padding when not numeric" do
       expect(digest_for(edge_label_padding: "wide")).not_to include("edge_pad=")
     end
+
+    it "includes the svg id token for every output mode" do
+      file_digest = digest_for(output_mode: :file)
+      inline_digest = digest_for(output_mode: :inline)
+
+      expect(file_digest.split("\0")).to include("svg_id=jmp")
+      expect(inline_digest).to eq(file_digest)
+    end
   end
 
   describe "#convert_block" do
     let(:block) { { content: "graph TD\nA-->B\n" } }
-    let(:figure_html) { "<figure class=\"mermaid-diagram\">rendered</figure>" }
+    let(:figure_html) { "<figure class=\"jmp-diagram\">rendered</figure>" }
 
     before do
       FileUtils.mkdir_p(cache_dir)
@@ -133,6 +141,23 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
       ).and_return(figure_html)
 
       processor.convert_block(block)
+    end
+
+    it "keeps the unsuffixed key in file mode when called repeatedly with seen_keys" do
+      keys = []
+      allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+        keys << key
+        { key => File.join(cache_dir, "#{key}.svg") }
+      end
+      seen = {}
+
+      processor.convert_block(block, seen_keys: seen)
+      processor.convert_block(block, seen_keys: seen)
+
+      expect(keys.size).to eq(2)
+      expect(keys.uniq.size).to eq(1)
+      expect(keys.first).to match(/\A[a-f0-9]{8}\z/)
+      expect(seen).to eq({})
     end
 
     context "when prefers_color_scheme is :auto" do
@@ -216,6 +241,121 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
         end
 
         processor_disabled.convert_block(flowchart_block)
+      end
+    end
+
+    context "when output_mode is inline" do
+      let(:config) do
+        instance_double(
+          JekyllMermaidPrebuild::Configuration,
+          **configuration_processor_attrs(cache_dir, output_mode: :inline)
+        )
+      end
+
+      it "raises KeyError when the light cache path is absent" do
+        allow(generator).to receive(:generate).and_return({ "missing" => "unused.svg" })
+
+        expect { processor.convert_block(block) }.to raise_error(KeyError)
+      end
+
+      it "embeds the cached svg and copies nothing" do
+        expect(generator).not_to receive(:build_svg_url)
+        expect(generator).not_to receive(:build_figure_html)
+        expect(generator).to receive(:build_inline_figure_html).with("<svg/>").and_return("<figure>inline</figure>")
+
+        result = processor.convert_block(block)
+
+        expect(result).to eq({ svgs: {}, html: "<figure>inline</figure>" })
+      end
+
+      it "uses the unsuffixed key when seen_keys is omitted" do
+        keys = []
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          keys << key
+          path = File.join(cache_dir, "#{key}.svg")
+          File.write(path, "<svg/>")
+          { key => path }
+        end
+        allow(generator).to receive(:build_inline_figure_html).and_return("<figure/>")
+
+        processor.convert_block(block)
+
+        expect(keys).to contain_exactly(a_string_matching(/\A[a-f0-9]{8}\z/))
+      end
+
+      it "suffixes repeated inline keys when called with a shared seen_keys hash" do
+        keys = []
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          keys << key
+          path = File.join(cache_dir, "#{key}.svg")
+          File.write(path, "<svg id=\"jmp-#{key}\"/>")
+          { key => path }
+        end
+        allow(generator).to receive(:build_inline_figure_html) { |svg| "<figure>#{svg}</figure>" }
+        seen = {}
+
+        3.times { processor.convert_block(block, seen_keys: seen) }
+
+        base = keys.first
+        expect(keys).to eq([base, "#{base}-2", "#{base}-3"])
+      end
+
+      context "when prefers_color_scheme is dark" do
+        let(:config) do
+          instance_double(
+            JekyllMermaidPrebuild::Configuration,
+            **configuration_processor_attrs(cache_dir, output_mode: :inline, prefers_color_scheme: :dark)
+          )
+        end
+
+        it "embeds the single cached svg without a dark variant" do
+          expect(generator).to receive(:build_inline_figure_html).with("<svg/>").and_return("<figure>dark</figure>")
+          expect(generator).not_to receive(:build_figure_html)
+
+          result = processor.convert_block(block)
+
+          expect(result[:svgs]).to eq({})
+          expect(result[:html]).to eq("<figure>dark</figure>")
+        end
+      end
+
+      context "when prefers_color_scheme is auto" do
+        let(:config) do
+          instance_double(
+            JekyllMermaidPrebuild::Configuration,
+            **configuration_processor_attrs(cache_dir, output_mode: :inline, prefers_color_scheme: :auto)
+          )
+        end
+
+        it "raises KeyError when the dark cache path is absent" do
+          allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+            path = File.join(cache_dir, "#{key}.svg")
+            File.write(path, "<svg/>")
+            { key => path }
+          end
+
+          expect { processor.convert_block(block) }.to raise_error(KeyError)
+        end
+
+        it "embeds both cached svgs and copies nothing" do
+          light = "<svg>light</svg>"
+          dark = "<svg>dark</svg>"
+          allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+            light_path = File.join(cache_dir, "#{key}.svg")
+            dark_path = File.join(cache_dir, "#{key}-dark.svg")
+            File.write(light_path, light)
+            File.write(dark_path, dark)
+            { key => light_path, "#{key}-dark" => dark_path }
+          end
+          expect(generator).not_to receive(:build_svg_url)
+          expect(generator).not_to receive(:build_figure_html)
+          expect(generator).to receive(:build_inline_figure_html).with(light, dark_svg_markup: dark)
+                                                                 .and_return("<figure>auto</figure>")
+
+          result = processor.convert_block(block)
+
+          expect(result).to eq({ svgs: {}, html: "<figure>auto</figure>" })
+        end
       end
     end
   end

@@ -42,21 +42,23 @@ RSpec.describe JekyllMermaidPrebuild::Configuration do
       end
     end
 
-    context "with custom output_dir" do
+    context "with custom output.dir" do
       let(:site_config) do
-        { "mermaid_prebuild" => { "output_dir" => "images/diagrams" } }
+        { "mermaid_prebuild" => { "output" => { "mode" => "file", "dir" => "/images/diagrams/" } } }
       end
 
-      it "uses configured output_dir" do
+      it "uses file mode and the normalized dir" do
+        expect(Jekyll.logger).not_to receive(:warn)
         config = described_class.new(site)
 
+        expect(config.output_mode).to eq(:file)
         expect(config.output_dir).to eq("images/diagrams")
       end
     end
 
-    context "with leading slash in output_dir" do
+    context "with leading slash in output.dir" do
       let(:site_config) do
-        { "mermaid_prebuild" => { "output_dir" => "/assets/svg/" } }
+        { "mermaid_prebuild" => { "output" => { "dir" => "/assets/svg/" } } }
       end
 
       it "strips leading and trailing slashes" do
@@ -66,9 +68,9 @@ RSpec.describe JekyllMermaidPrebuild::Configuration do
       end
     end
 
-    context "with empty output_dir" do
+    context "with empty output.dir" do
       let(:site_config) do
-        { "mermaid_prebuild" => { "output_dir" => "" } }
+        { "mermaid_prebuild" => { "output" => { "dir" => "" } } }
       end
 
       it "uses default output_dir" do
@@ -792,6 +794,358 @@ RSpec.describe JekyllMermaidPrebuild::Configuration do
         "MermaidPrebuild:",
         a_string_matching(/Invalid chart background \(dark\):/)
       )
+    end
+  end
+
+  describe "#output_mode" do
+    context "when output is omitted" do
+      it "defaults to file and the default directory without warning" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:file)
+        expect(config.output_dir).to eq("assets/svg")
+      end
+    end
+
+    context "with mode inline" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => "inline" } } }
+      end
+
+      it "sets inline and the default directory without warning" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:inline)
+        expect(config.output_dir).to eq("assets/svg")
+      end
+    end
+
+    context "with symbol keys" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { mode: "inline" } } }
+      end
+
+      it "reads symbol keys the same way as string keys" do
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:inline)
+      end
+    end
+
+    context "with a Hash subclass" do
+      let(:output) do
+        value = Class.new(Hash).new
+        value["mode"] = "inline"
+        value
+      end
+      let(:site_config) { { "mermaid_prebuild" => { "output" => output } } }
+
+      it "accepts the subclass via is_a?" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:inline)
+      end
+    end
+
+    context "when string keys and symbol keys disagree" do
+      let(:site_config) do
+        {
+          "mermaid_prebuild" => {
+            "output" => { "mode" => "file", mode: "inline", "dir" => "from-string", dir: "from-symbol" }
+          }
+        }
+      end
+
+      it "prefers string keys" do
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:file)
+        expect(config.output_dir).to eq("from-string")
+      end
+    end
+
+    context "with surrounding whitespace and mixed case" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => " INLINE " } } }
+      end
+
+      it "normalizes to inline without warning" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:inline)
+      end
+    end
+
+    context "with a mode object that implements to_s" do
+      let(:mode) do
+        Object.new.tap do |value|
+          def value.to_s = " inline "
+          def value.to_str = "file"
+        end
+      end
+      let(:site_config) { { "mermaid_prebuild" => { "output" => { "mode" => mode } } } }
+
+      it "normalizes via to_s without warning" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:inline)
+      end
+    end
+
+    context "with a blank mode" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => "   " } } }
+      end
+
+      it "defaults to file without warning" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:file)
+      end
+    end
+
+    context "with a nil mode" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => nil } } }
+      end
+
+      it "defaults to file without warning" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:file)
+      end
+    end
+
+    context "with non-Hash output" do
+      let(:site_config) { { "mermaid_prebuild" => { "output" => "inline" } } }
+
+      it "defaults to file and the default directory" do
+        allow(Jekyll.logger).to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:file)
+        expect(config.output_dir).to eq("assets/svg")
+      end
+
+      it "warns that a Hash was expected" do
+        allow(Jekyll.logger).to receive(:warn)
+        described_class.new(site)
+
+        expect(Jekyll.logger).to have_received(:warn).once
+        expect(Jekyll.logger).to have_received(:warn).with(
+          "MermaidPrebuild:",
+          "Invalid output (expected a Hash); using file mode and default directory"
+        )
+      end
+    end
+
+    context "with an unknown mode" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => "embed", "dir" => "custom/dir" } } }
+      end
+
+      it "defaults to file and still applies dir" do
+        allow(Jekyll.logger).to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:file)
+        expect(config.output_dir).to eq("custom/dir")
+      end
+
+      it "warns with the invalid mode" do
+        allow(Jekyll.logger).to receive(:warn)
+        described_class.new(site)
+
+        expect(Jekyll.logger).to have_received(:warn).once
+        expect(Jekyll.logger).to have_received(:warn).with(
+          "MermaidPrebuild:",
+          'Invalid output mode "embed"; using file'
+        )
+      end
+    end
+
+    context "with dir set beside inline mode" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => "inline", "dir" => "custom/dir" } } }
+      end
+
+      it "stays inline, parses dir, and warns that dir is ignored" do
+        allow(Jekyll.logger).to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:inline)
+        expect(config.output_dir).to eq("custom/dir")
+        expect(Jekyll.logger).to have_received(:warn).once
+        expect(Jekyll.logger).to have_received(:warn).with(
+          "MermaidPrebuild:",
+          "output.dir is ignored when output.mode is inline"
+        )
+      end
+    end
+
+    context "with an empty dir beside inline mode" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => "inline", "dir" => "" } } }
+      end
+
+      it "warns that dir is ignored" do
+        allow(Jekyll.logger).to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:inline)
+        expect(config.output_dir).to eq("assets/svg")
+        expect(Jekyll.logger).to have_received(:warn).with(
+          "MermaidPrebuild:",
+          "output.dir is ignored when output.mode is inline"
+        )
+      end
+    end
+
+    context "with a symbol dir key beside inline mode" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { mode: "inline", dir: "custom/dir" } } }
+      end
+
+      it "warns that the symbol dir key is ignored" do
+        allow(Jekyll.logger).to receive(:warn)
+        described_class.new(site)
+
+        expect(Jekyll.logger).to have_received(:warn).with(
+          "MermaidPrebuild:",
+          "output.dir is ignored when output.mode is inline"
+        )
+      end
+    end
+
+    context "with dir explicitly nil beside inline mode" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => "inline", "dir" => nil } } }
+      end
+
+      it "warns because the dir key is present" do
+        allow(Jekyll.logger).to receive(:warn)
+        described_class.new(site)
+
+        expect(Jekyll.logger).to have_received(:warn).with(
+          "MermaidPrebuild:",
+          "output.dir is ignored when output.mode is inline"
+        )
+      end
+    end
+
+    context "with the removed top-level output_dir key" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output_dir" => "custom" } }
+      end
+
+      it "ignores the legacy key" do
+        expect(Jekyll.logger).not_to receive(:warn)
+        config = described_class.new(site)
+
+        expect(config.output_mode).to eq(:file)
+        expect(config.output_dir).to eq("assets/svg")
+      end
+    end
+  end
+
+  describe "#normalize_output_mode" do
+    let(:config) { described_class.new(instance_double(Jekyll::Site, config: {})) }
+
+    before { allow(Jekyll.logger).to receive(:warn) }
+
+    it "returns file for nil without warning" do
+      expect(config.normalize_output_mode(nil)).to eq(:file)
+      expect(Jekyll.logger).not_to have_received(:warn)
+    end
+
+    it "returns file for blank strings without warning" do
+      expect(config.normalize_output_mode("  ")).to eq(:file)
+      expect(Jekyll.logger).not_to have_received(:warn)
+    end
+
+    it "symbolizes known modes case-insensitively after to_s strip" do
+      expect(config.normalize_output_mode(" INLINE ")).to eq(:inline)
+      expect(config.normalize_output_mode("File")).to eq(:file)
+      value = Object.new
+      def value.to_s = " inline "
+      def value.to_str = " file "
+      expect(config.normalize_output_mode(value)).to eq(:inline)
+    end
+
+    it "does not warn for known file mode" do
+      config.normalize_output_mode("file")
+      expect(Jekyll.logger).not_to have_received(:warn)
+    end
+
+    it "warns with raw.inspect and defaults for unknown modes" do
+      expect(config.normalize_output_mode("embed")).to eq(:file)
+      expect(Jekyll.logger).to have_received(:warn).with(
+        "MermaidPrebuild:",
+        'Invalid output mode "embed"; using file'
+      )
+    end
+  end
+
+  describe "#parse_output" do
+    let(:config) { described_class.new(instance_double(Jekyll::Site, config: {})) }
+
+    before { allow(Jekyll.logger).to receive(:warn) }
+
+    it "sets file mode and the default directory for nil without warning" do
+      config.parse_output(nil)
+      expect(config.output_mode).to eq(:file)
+      expect(config.output_dir).to eq("assets/svg")
+      expect(Jekyll.logger).not_to have_received(:warn)
+    end
+
+    it "warns and defaults for non-hash values" do
+      config.parse_output("inline")
+      expect(config.output_mode).to eq(:file)
+      expect(config.output_dir).to eq("assets/svg")
+      expect(Jekyll.logger).to have_received(:warn).once
+      expect(Jekyll.logger).to have_received(:warn).with(
+        "MermaidPrebuild:",
+        "Invalid output (expected a Hash); using file mode and default directory"
+      )
+    end
+
+    it "accepts Hash subclasses via is_a?" do
+      value = Class.new(Hash).new
+      value["mode"] = "inline"
+      config.parse_output(value)
+      expect(config.output_mode).to eq(:inline)
+      expect(Jekyll.logger).not_to have_received(:warn)
+    end
+
+    it "prefers a string dir key over a symbol dir key" do
+      config.parse_output("mode" => "file", "dir" => "from-string", dir: "from-symbol")
+      expect(config.output_mode).to eq(:file)
+      expect(config.output_dir).to eq("from-string")
+      expect(Jekyll.logger).not_to have_received(:warn)
+    end
+
+    it "warns when a symbol dir key is set with inline mode" do
+      config.parse_output(mode: "inline", dir: "custom/dir")
+      expect(config.output_mode).to eq(:inline)
+      expect(config.output_dir).to eq("custom/dir")
+      expect(Jekyll.logger).to have_received(:warn).with(
+        "MermaidPrebuild:",
+        "output.dir is ignored when output.mode is inline"
+      )
+    end
+
+    it "does not warn when inline mode omits dir" do
+      config.parse_output("mode" => "inline")
+      expect(config.output_mode).to eq(:inline)
+      expect(config.output_dir).to eq("assets/svg")
+      expect(Jekyll.logger).not_to have_received(:warn)
     end
   end
 end

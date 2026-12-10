@@ -200,6 +200,38 @@ RSpec.describe JekyllMermaidPrebuild::SvgPostProcessor do
       expect(twice).to eq(once)
     end
 
+    it "injects a rule scoped to #svg_id inside style" do
+      out = described_class.ensure_foreignobject_overflow(svg_with_style, svg_id: "jmp-abc")
+      style_content = out[%r{<style>(.*?)</style>}m, 1]
+      expect(style_content).to include("#jmp-abc foreignObject{overflow:visible;}")
+    end
+
+    it "is idempotent when the same svg_id is applied twice" do
+      once = described_class.ensure_foreignobject_overflow(svg_with_style, svg_id: "jmp-abc")
+      twice = described_class.ensure_foreignobject_overflow(once, svg_id: "jmp-abc")
+      expect(twice).to eq(once)
+      expect(twice.scan("#jmp-abc foreignObject{overflow:visible;}").length).to eq(1)
+    end
+
+    it "still injects when a different svg_id rule is already present" do
+      first = described_class.ensure_foreignobject_overflow(svg_with_style, svg_id: "jmp-b")
+      second = described_class.ensure_foreignobject_overflow(first, svg_id: "jmp-a")
+      expect(second).to include("#jmp-b foreignObject{overflow:visible;}")
+      expect(second).to include("#jmp-a foreignObject{overflow:visible;}")
+      expect(second.scan("foreignObject{overflow:visible;}").length).to eq(2)
+    end
+
+    it "does not add an unscoped rule after a scoped rule" do
+      scoped = described_class.ensure_foreignobject_overflow(svg_with_style, svg_id: "jmp-a")
+      expect(described_class.ensure_foreignobject_overflow(scoped)).to eq(scoped)
+    end
+
+    it "injects the unscoped rule when svg_id is nil or empty" do
+      unscoped = described_class.ensure_foreignobject_overflow(svg_with_style)
+      expect(described_class.ensure_foreignobject_overflow(svg_with_style, svg_id: nil)).to eq(unscoped)
+      expect(described_class.ensure_foreignobject_overflow(svg_with_style, svg_id: "")).to eq(unscoped)
+    end
+
     it "returns the original string when there is no <style> tag" do
       no_style = '<svg><foreignObject width="10" height="10"></foreignObject></svg>'
       expect(described_class.ensure_foreignobject_overflow(no_style)).to eq(no_style)
@@ -238,6 +270,39 @@ RSpec.describe JekyllMermaidPrebuild::SvgPostProcessor do
       once = described_class.ensure_text_centering(svg_with_style)
       twice = described_class.ensure_text_centering(once)
       expect(twice).to eq(once)
+    end
+
+    it "injects a rule scoped to #svg_id inside style" do
+      out = described_class.ensure_text_centering(svg_with_style, svg_id: "jmp-abc")
+      style_content = out[%r{<style>(.*?)</style>}m, 1]
+      expect(style_content).to include(
+        "#jmp-abc foreignObject > div{display:block !important;text-align:center;}"
+      )
+    end
+
+    it "is idempotent when the same svg_id is applied twice" do
+      once = described_class.ensure_text_centering(svg_with_style, svg_id: "jmp-abc")
+      twice = described_class.ensure_text_centering(once, svg_id: "jmp-abc")
+      expect(twice).to eq(once)
+      expect(twice.scan("#jmp-abc foreignObject > div{display:block !important;text-align:center;}").length).to eq(1)
+    end
+
+    it "still injects when a different svg_id rule is already present" do
+      first = described_class.ensure_text_centering(svg_with_style, svg_id: "jmp-b")
+      second = described_class.ensure_text_centering(first, svg_id: "jmp-a")
+      expect(second).to include("#jmp-b foreignObject > div{display:block !important;text-align:center;}")
+      expect(second).to include("#jmp-a foreignObject > div{display:block !important;text-align:center;}")
+    end
+
+    it "does not add an unscoped rule after a scoped rule" do
+      scoped = described_class.ensure_text_centering(svg_with_style, svg_id: "jmp-a")
+      expect(described_class.ensure_text_centering(scoped)).to eq(scoped)
+    end
+
+    it "injects the unscoped rule when svg_id is nil or empty" do
+      unscoped = described_class.ensure_text_centering(svg_with_style)
+      expect(described_class.ensure_text_centering(svg_with_style, svg_id: nil)).to eq(unscoped)
+      expect(described_class.ensure_text_centering(svg_with_style, svg_id: "")).to eq(unscoped)
     end
 
     it "returns the original string when there is no <style> tag" do
