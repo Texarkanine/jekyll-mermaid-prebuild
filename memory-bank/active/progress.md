@@ -56,3 +56,14 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
 * Insights
     - File and inline modes share cached SVG bytes. Switching `output.mode` does not change the digest. The `svg_id=jmp` token is what invalidates pre-v1 caches
     - A flow-style `mermaid_prebuild` mapping, tab indentation, or a config that already has both `output` and `output_dir` is left unchanged by the migration script
+
+## 2026-12-10 - QA - COMPLETE
+
+* Work completed
+    - Reviewed the build against `tasks.md`, `projectbrief.md`, `creative-inline-svg.md`, and `systemPatterns.md` for KISS, DRY, YAGNI, completeness, regression, integrity, and documentation
+    - Re-ran `bundle exec rspec` (482 examples, 0 failures, 507/507 lines) and `bundle exec rubocop` (no offenses); exercised the release-notes migration script on a commented fixture
+    - Wrote `memory-bank/active/.qa-validation-status`; first line: `PASS`
+* Decisions made
+    - No blocking findings; no source edits made during QA
+* Insights
+    - Advisories only: `"svg_id=jmp"` literal duplicates `Generator::SVG_ID_PREFIX`, `Hooks.output_line` lacks a YARD comment, toggle `<style>` text is repeated across the two figure builders, and one README paragraph is dense

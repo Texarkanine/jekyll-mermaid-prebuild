@@ -1,7 +1,7 @@
 # Active Context
 
 ## Current Task: Inline SVG Support and v1.0.0 Config and Class Schema
-**Phase:** BUILD - COMPLETE
+**Phase:** QA - COMPLETE (PASS)
 
 ## What Was Done
 - Implemented all 8 plan units: `Configuration` `output` block, `mmdc -I`, scoped post-processed CSS, `jmp-*` figure HTML, inline processor delivery with `svg_id=jmp` in the cache digest, hooks startup logs plus an inline lifecycle spec, README for the v1.0.0 interface, and `memory-bank/active/release-notes-v1.0.0.md`.
@@ -20,4 +20,4 @@
 - The rejected file/inline strategy classes were not added.
 
 ## Next Step
-- `/niko-qa` reviews the build.
+- `/niko-reflect`.
