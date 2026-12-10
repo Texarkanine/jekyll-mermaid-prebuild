@@ -46,7 +46,7 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
     before do
       FileUtils.mkdir_p(cache_dir)
       figure_html = <<~HTML
-        <figure class="mermaid-diagram">
+        <figure class="jmp-diagram">
         <a href="/assets/svg/abc12345.svg"><img src="/assets/svg/abc12345.svg" alt="Mermaid Diagram"></a>
         </figure>
       HTML
@@ -534,6 +534,54 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
         expect(result).to include("```mermaid\nsecond\n```")
         expect(mermaid_figures(result).size).to eq(1)
         expect(svgs).not_to be_empty
+      end
+    end
+
+    context "when output_mode is inline" do
+      let(:config) do
+        instance_double(
+          JekyllMermaidPrebuild::Configuration,
+          **configuration_processor_attrs(cache_dir, output_mode: :inline)
+        )
+      end
+
+      before do
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          path = File.join(cache_dir, "#{key}.svg")
+          File.write(path, "<svg><g/></svg>")
+          { key => path }
+        end
+        allow(generator).to receive(:build_inline_figure_html) do |svg, **_kwargs|
+          %(<figure class="jmp-diagram">#{svg}</figure>)
+        end
+      end
+
+      it "replaces the block with an inline figure and copies nothing" do
+        result, count, svgs = processor.process_content(content_with_mermaid, site)
+
+        expect(count).to eq(1)
+        expect(mermaid_figures(result).size).to eq(1)
+        expect(element_svgs(mermaid_figures(result).first).size).to eq(1)
+        expect(svgs).to eq({})
+        expect(generator).not_to have_received(:build_figure_html)
+        expect(generator).not_to have_received(:build_svg_url)
+      end
+
+      it "replaces every top-level block and still copies nothing" do
+        content = <<~MARKDOWN
+          ```mermaid
+          one
+          ```
+
+          ```mermaid
+          two
+          ```
+        MARKDOWN
+        result, count, svgs = processor.process_content(content, site)
+
+        expect(count).to eq(2)
+        expect(mermaid_figures(result).size).to eq(2)
+        expect(svgs).to eq({})
       end
     end
 

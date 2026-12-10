@@ -185,7 +185,7 @@ flowchart LR
 3. Write tests and run red: Fill in all assertions in `spec/jekyll_mermaid_prebuild/generator_spec.rb` and run it to confirm failures.
 4. Write code and run green: Pass `svg_id: "jmp-#{stem}"` in `generate_one`, `generate_auto`, and `post_process_svg`; update `build_figure_html` to use `jmp-diagram` / `jmp-diagram__light` / `jmp-diagram__dark`; implement `build_inline_figure_html` (single `<figure class="jmp-diagram">` and dual `<div class="jmp-diagram__light">` / `<div class="jmp-diagram__dark">` with `@media (prefers-color-scheme: dark)` CSS using `display: block` / `display: none`); run `generator_spec.rb` until green.
 
-### 5. Processor inline delivery and cache digest bump — executable
+### 5. Processor inline delivery and cache digest bump — executable ✅
 
 - Files: `lib/jekyll-mermaid-prebuild/processor.rb`, `spec/jekyll_mermaid_prebuild/processor_convert_and_digest_spec.rb`, `spec/jekyll_mermaid_prebuild/processor_process_content_spec.rb`
 - Creative ref: `memory-bank/active/creative/creative-inline-svg.md`

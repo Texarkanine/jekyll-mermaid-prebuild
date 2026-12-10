@@ -53,6 +53,7 @@ module JekyllMermaidPrebuild
       parts << "pcs=#{@config.prefers_color_scheme}"
       parts << "bgL=#{@config.chart_background_light}"
       parts << "bgD=#{@config.chart_background_dark}"
+      parts << "svg_id=jmp"
       parts << "tc=#{@config.text_centering}" unless @config.text_centering
       parts << "op=#{@config.overflow_protection}" unless @config.overflow_protection
       pad = @config.edge_label_padding
@@ -77,6 +78,7 @@ module JekyllMermaidPrebuild
       paths = @generator.generate(source_for_render, cache_key)
 
       return nil if paths.nil? || paths.empty?
+      return inline_conversion(paths, cache_key) if @config.output_mode == :inline
 
       light_url = @generator.build_svg_url(cache_key)
       html = if @config.prefers_color_scheme == :auto
@@ -168,6 +170,22 @@ module JekyllMermaidPrebuild
       else
         fence_stack.push([fence_length, fence_type])
       end
+    end
+
+    private
+
+    # @param paths [Hash{String => String}] cache stem => absolute SVG path
+    # @param cache_key [String]
+    # @return [Hash] empty svgs plus inline figure HTML
+    def inline_conversion(paths, cache_key)
+      light_svg = File.read(paths[cache_key])
+      html = if @config.prefers_color_scheme == :auto
+               dark_svg = File.read(paths["#{cache_key}-dark"])
+               @generator.build_inline_figure_html(light_svg, dark_svg_markup: dark_svg)
+             else
+               @generator.build_inline_figure_html(light_svg)
+             end
+      { svgs: {}, html: html }
     end
   end
 end

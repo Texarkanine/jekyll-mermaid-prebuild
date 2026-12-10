@@ -60,11 +60,19 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
     it "omits edge_label_padding when not numeric" do
       expect(digest_for(edge_label_padding: "wide")).not_to include("edge_pad=")
     end
+
+    it "includes the svg id token for every output mode" do
+      file_digest = digest_for(output_mode: :file)
+      inline_digest = digest_for(output_mode: :inline)
+
+      expect(file_digest.split("\0")).to include("svg_id=jmp")
+      expect(inline_digest).to eq(file_digest)
+    end
   end
 
   describe "#convert_block" do
     let(:block) { { content: "graph TD\nA-->B\n" } }
-    let(:figure_html) { "<figure class=\"mermaid-diagram\">rendered</figure>" }
+    let(:figure_html) { "<figure class=\"jmp-diagram\">rendered</figure>" }
 
     before do
       FileUtils.mkdir_p(cache_dir)
@@ -216,6 +224,73 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
         end
 
         processor_disabled.convert_block(flowchart_block)
+      end
+    end
+
+    context "when output_mode is inline" do
+      let(:config) do
+        instance_double(
+          JekyllMermaidPrebuild::Configuration,
+          **configuration_processor_attrs(cache_dir, output_mode: :inline)
+        )
+      end
+
+      it "embeds the cached svg and copies nothing" do
+        expect(generator).not_to receive(:build_svg_url)
+        expect(generator).not_to receive(:build_figure_html)
+        expect(generator).to receive(:build_inline_figure_html).with("<svg/>").and_return("<figure>inline</figure>")
+
+        result = processor.convert_block(block)
+
+        expect(result).to eq({ svgs: {}, html: "<figure>inline</figure>" })
+      end
+
+      context "when prefers_color_scheme is dark" do
+        let(:config) do
+          instance_double(
+            JekyllMermaidPrebuild::Configuration,
+            **configuration_processor_attrs(cache_dir, output_mode: :inline, prefers_color_scheme: :dark)
+          )
+        end
+
+        it "embeds the single cached svg without a dark variant" do
+          expect(generator).to receive(:build_inline_figure_html).with("<svg/>").and_return("<figure>dark</figure>")
+          expect(generator).not_to receive(:build_figure_html)
+
+          result = processor.convert_block(block)
+
+          expect(result[:svgs]).to eq({})
+          expect(result[:html]).to eq("<figure>dark</figure>")
+        end
+      end
+
+      context "when prefers_color_scheme is auto" do
+        let(:config) do
+          instance_double(
+            JekyllMermaidPrebuild::Configuration,
+            **configuration_processor_attrs(cache_dir, output_mode: :inline, prefers_color_scheme: :auto)
+          )
+        end
+
+        it "embeds both cached svgs and copies nothing" do
+          light = "<svg>light</svg>"
+          dark = "<svg>dark</svg>"
+          allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+            light_path = File.join(cache_dir, "#{key}.svg")
+            dark_path = File.join(cache_dir, "#{key}-dark.svg")
+            File.write(light_path, light)
+            File.write(dark_path, dark)
+            { key => light_path, "#{key}-dark" => dark_path }
+          end
+          expect(generator).not_to receive(:build_svg_url)
+          expect(generator).not_to receive(:build_figure_html)
+          expect(generator).to receive(:build_inline_figure_html).with(light, dark_svg_markup: dark)
+                                                                 .and_return("<figure>auto</figure>")
+
+          result = processor.convert_block(block)
+
+          expect(result).to eq({ svgs: {}, html: "<figure>auto</figure>" })
+        end
       end
     end
   end
