@@ -105,5 +105,17 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - Fix duplicate inline SVG IDs per page via occurrence suffix (`<cache_key>-2`, `<cache_key>-3`, …) in `Processor` (inline mode only) rather than leaving duplicate DOM IDs with a warning; `file` mode and cross-page caching remain unchanged.
     - Convert top-level blocks in forward document order and splice replacements in reverse order so occurrence indices match reading order.
 
+## 2026-12-10 - PREFLIGHT - COMPLETE
+
+* Work completed
+    - Checked the Level 2 rework plan in `memory-bank/active/tasks.md` against the code: Processor, Generator, hooks and processor specs, RuboCop limits, and the devblog post paths and mermaid block counts (4 and 3)
+    - Wrote `memory-bank/active/.preflight-status`; first line: `PASS WITH ADVISORY`
+* Decisions made
+    - No in-phase plan edits (no TDD step swap and no strike)
+* Insights
+    - Each repeated inline diagram triggers a new `mmdc` render and writes a `<key>-N.svg` cache file. This makes README line 237 ("switching `output.mode` does not re-render") false. Radical alternative: rewrite the `jmp-<key>` prefix in the cached SVG so no extra render happens
+    - IDs are unique per document's content, not per rendered HTML page. A layout that prints several posts' content in full can still repeat an ID
+    - Devblog builds write to devblog's cwd-relative `.jekyll-cache`, which `git status` does not show
+
 
 
