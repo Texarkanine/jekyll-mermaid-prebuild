@@ -114,7 +114,7 @@ The sections below explain the non-obvious options and tradeoffs.
 
 ### Output Mode
 
-`output.mode` controls how rendered SVGs reach the page. It is independent of `prefers-color-scheme`.
+`output.mode` controls how rendered SVGs reach the page.
 
 | Mode | HTML output | Files copied to `_site` | Best for |
 |------|-------------|-------------------------|----------|
@@ -145,7 +145,7 @@ This works with zero custom CSS, at the cost of roughly double the inline SVG ma
 
 #### Scoped IDs and DOM Trust
 
-The plugin renders every SVG with `mmdc -I jmp-<digest>`, scoping all Mermaid styles and `url(#...)` definitions to that diagram so multiple inline diagrams on one page do not interfere with each other. If the same diagram appears more than once in a single document in `inline` mode, later copies get numbered suffixes (`jmp-<digest>-2`, `jmp-<digest>-3`, and so on) so their `jmp-` IDs stay unique within that document.
+The plugin renders every SVG with `mmdc -I jmp-<digest>` (and `jmp-<digest>-dark` for dark variants in `auto` mode), scoping all Mermaid styles and `url(#...)` definitions to that diagram so multiple inline diagrams on one page do not interfere with each other. If the same diagram appears more than once in a single document in `inline` mode, later copies get numbered suffixes (`jmp-<digest>-2`, `jmp-<digest>-3`, and so on) so their `jmp-` IDs stay unique within that document.
 
 If a site layout renders multiple full documents onto one HTML page (such as an archive page with full post bodies), identical diagrams from two different documents are not deduplicated against each other. Note also that `inline` mode places rendered SVG markup directly in the page DOM, with the same trust model as any other HTML you author.
 
@@ -175,7 +175,7 @@ If `prefers-color-scheme` is not a YAML mapping, the plugin logs a warning and u
 
 ### Text Rendering Fixes
 
-When `mmdc` renders a diagram, headless Chromium measures labels with `getBoundingClientRect()` and fixes each `<foreignObject>` to that width. Because visitors' browsers use different fonts and OS text shaping, labels can shift or clip by 7–22%. The options under `postprocessing:` guard against this.
+When `mmdc` renders a diagram, headless Chromium measures labels with `getBoundingClientRect()` and fixes each `<foreignObject>` to that width. Different build and viewing environments measure the same text differently (often by 7–22%), which can shift or clip labels. The options under `postprocessing:` guard against this.
 
 #### Text Centering
 

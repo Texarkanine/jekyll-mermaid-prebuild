@@ -1,6 +1,6 @@
 # 1.0.0
 
-`output.mode: inline` embeds the rendered SVG in the page. `file` stays the default and writes SVG files under `output.dir`. The two settings are independent of `prefers-color-scheme`. Inline `auto` embeds both the light and the dark SVG.
+`output.mode: inline` embeds the rendered SVG in the page. `file` stays the default and writes SVG files under `output.dir`. Inline `auto` embeds both the light and the dark SVG.
 
 Each inline diagram gets a scoped `jmp-` SVG `id`. Repeated identical diagrams in the same document receive numbered suffixes (`-2`, `-3`, and so on) so their root IDs stay unique within that document.
 
