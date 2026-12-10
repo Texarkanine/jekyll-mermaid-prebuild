@@ -1,7 +1,7 @@
 # Active Context
 
 ## Current Task: Inline SVG Support and v1.0.0 Config and Class Schema
-**Phase:** PREFLIGHT - COMPLETE (PASS WITH ADVISORY)
+**Phase:** BUILD - IN PROGRESS (unit 1 of 8 complete)
 
 ## What Was Done
 - Completed Level 3 implementation plan in `memory-bank/active/tasks.md` covering 6 executable TDD component units (`Configuration`, `MmdcWrapper`, `SvgPostProcessor`, `Generator`, `Processor`, `Hooks`) and 2 prose/policy units (`README.md`, `memory-bank/active/release-notes-v1.0.0.md` with surgical `Psych` migration script).
@@ -12,4 +12,4 @@
 - Completed Preflight validation (`PASS WITH ADVISORY` in `memory-bank/active/.preflight-status`) with 5 non-blocking advisories to fold into Build.
 
 ## Next Step
-- Operator invokes `/niko-build` on `feat/inline-svg` to execute the 8-unit TDD implementation plan, incorporating the 5 Preflight advisories (scoped/unscoped idempotency specs, `Dir.chdir(@temp_dir)` in Hooks integration test, release-notes survival before archive, blank-line guard in inline figures, scoped Mutant runs first).
+- Continue `/niko-build` at unit 2 (`MmdcWrapper` `--svgId`). Fold in the 5 Preflight advisories as their units come up: scoped/unscoped idempotency specs (unit 3), `Dir.chdir(@temp_dir)` in the Hooks integration test (unit 6), release-notes survival before archive (unit 8), blank-line guard in inline figures (unit 4), scoped Mutant runs per subject then one full run at the end.

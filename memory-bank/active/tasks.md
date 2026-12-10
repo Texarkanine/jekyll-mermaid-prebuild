@@ -145,7 +145,7 @@ flowchart LR
 
 ## Implementation Plan
 
-### 1. Configuration `output:` block — executable
+### 1. Configuration `output:` block — executable ✅
 
 - Files: `lib/jekyll-mermaid-prebuild/configuration.rb`, `spec/jekyll_mermaid_prebuild/configuration_spec.rb`, `spec/support/configuration_helpers.rb`
 - Creative ref: `memory-bank/active/creative/creative-inline-svg.md`

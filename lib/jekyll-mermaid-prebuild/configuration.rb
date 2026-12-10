@@ -4,6 +4,9 @@ module JekyllMermaidPrebuild
   # Configuration wrapper for site config
   class Configuration
     DEFAULT_OUTPUT_DIR = "assets/svg"
+    # Parsed mode when output is omitted, invalid, or empty (not the YAML string "file").
+    DEFAULT_OUTPUT_MODE = :file
+    OUTPUT_YAML_KEY = "output"
     CACHE_DIR = ".jekyll-cache/jekyll-mermaid-prebuild"
     DEFAULT_CHART_BG_LIGHT = "white"
     DEFAULT_CHART_BG_DARK = "black"
@@ -16,15 +19,15 @@ module JekyllMermaidPrebuild
     PREFERS_COLOR_SCHEME_YAML_KEY = "prefers-color-scheme"
     BACKGROUND_COLOR_YAML_KEY = "background-color"
 
-    attr_reader :output_dir, :text_centering, :overflow_protection, :edge_label_padding, :emoji_width_compensation,
-                :prefers_color_scheme, :chart_background_light, :chart_background_dark
+    attr_reader :output_dir, :output_mode, :text_centering, :overflow_protection, :edge_label_padding,
+                :emoji_width_compensation, :prefers_color_scheme, :chart_background_light, :chart_background_dark
 
     # Initialize configuration from Jekyll site
     #
     # @param site [Jekyll::Site] the Jekyll site
     def initialize(site)
       config = site.config["mermaid_prebuild"] || {}
-      @output_dir = parse_output_dir(config["output_dir"])
+      parse_output(config[OUTPUT_YAML_KEY])
       @enabled = config.fetch("enabled", true)
       pcs_raw = config[PREFERS_COLOR_SCHEME_YAML_KEY]
       parse_prefers_color_scheme(pcs_raw)
@@ -164,12 +167,64 @@ module JekyllMermaidPrebuild
       dir.split("/").reject(&:empty?).join("/")
     end
 
+    # Parse the output block (see OUTPUT_YAML_KEY) from a Hash only (mode + optional dir).
+    # Non-Hash values fall back to file mode and the default directory with a warning.
+    # An explicit dir alongside mode inline warns; delivery ignores that directory.
+    #
+    # @param value [Object] raw site config value
+    # @return [void]
+    def parse_output(value)
+      if !value.nil? && !value.is_a?(Hash)
+        Jekyll.logger.warn(
+          "MermaidPrebuild:",
+          "Invalid #{OUTPUT_YAML_KEY} (expected a Hash); using file mode and default directory"
+        )
+      end
+
+      @output_mode = normalize_output_mode(config_hash_fetch(value, "mode"))
+      if @output_mode == :inline && output_dir_specified?(value)
+        Jekyll.logger.warn(
+          "MermaidPrebuild:",
+          "output.dir is ignored when output.mode is inline"
+        )
+      end
+      @output_dir = parse_output_dir(config_hash_fetch(value, "dir"))
+    end
+
+    # @param raw [Object]
+    # @return [Symbol] :file or :inline
+    def normalize_output_mode(raw)
+      s = raw.to_s.strip.downcase
+      return DEFAULT_OUTPUT_MODE if s.empty?
+
+      case s
+      when "file" then :file
+      when "inline" then :inline
+      else
+        Jekyll.logger.warn(
+          "MermaidPrebuild:",
+          "Invalid output mode #{raw.inspect}; using file"
+        )
+        DEFAULT_OUTPUT_MODE
+      end
+    end
+
     # @param value [Object] raw config (numeric or off)
     # @return [Numeric] non-negative padding in SVG user units; 0 means disabled
     def parse_edge_label_padding(value)
       return 0 unless value.is_a?(Numeric)
 
       value.negative? ? 0 : value
+    end
+
+    private
+
+    # @param value [Object]
+    # @return [Boolean] true when the output Hash includes a dir key
+    def output_dir_specified?(value)
+      return false unless value.is_a?(Hash)
+
+      value.key?("dir") || value.key?(:dir)
     end
   end
 end
