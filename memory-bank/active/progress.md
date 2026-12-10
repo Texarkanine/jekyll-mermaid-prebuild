@@ -18,3 +18,16 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
 * Insights
     - Without `mmdc -I`, `#my-svg` styles and `url(#...)` defs collide across multiple inline diagrams and break `auto` mode; with `-I`, 100% of `url(#...)` refs and Mermaid `<style>` rules are scoped
     - `Configuration` is currently 174 lines against a RuboCop `Metrics/ClassLength` limit of 200 lines; plan must keep class size cleanly under limit
+
+## 2026-12-10 - PLAN - COMPLETE
+
+* Work completed
+    - Completed Level 3 component analysis, TDD test plan, 8-step implementation plan (6 executable TDD units + 2 prose/policy units), challenges/mitigations, and pre-mortem in `memory-bank/active/tasks.md`
+    - Updated `memory-bank/active/activeContext.md` with final operator decisions and plan status
+* Decisions made
+    - Keep BEM double-underscore plugin-namespaced classes (`jmp-diagram`, `jmp-diagram__light`, `jmp-diagram__dark`) nested inside `<figure class="jmp-diagram">`
+    - Add `"svg_id=jmp"` to `Processor#digest_string_for_cache` to automatically invalidate stale pre-v1.0 caches on upgrade while sharing cache between `file` and `inline` modes
+    - Draft v1.0.0 release notes + verified surgical `Psych` AST config-migration script in `memory-bank/active/release-notes-v1.0.0.md`
+* Insights
+    - `Configuration` has 109 code lines (well under RuboCop's 200-line `Metrics/ClassLength` limit), giving ample headroom for `parse_output` and `normalize_output_mode`
+    - Scoped `#jmp-<stem> foreignObject...` rules work in both standalone `<img>` SVGs and inline HTML SVGs, so cached SVG bytes stay identical across `file` and `inline` modes
