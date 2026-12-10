@@ -95,4 +95,15 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - Recorded README writing-style constraints from operator: complete commented config block up front, detail only non-obvious topics, sections instead of numbered prose lists (e.g. cross-browser text rendering fixes), `markdown-style.mdc`, `/style-iso-24495` for general prose, `/style-asd-ste100` for step-by-step instructions, and `/architecture-docs` principles where appropriate.
     - Stubbed `memory-bank/active/tasks.md` and updated `memory-bank/active/activeContext.md`.
 
+## 2026-12-10 - PLAN - COMPLETE
+
+* Work completed
+    - Wrote Level 2 rework plan in `memory-bank/active/tasks.md` with 3 units: (1) TDD per-page inline SVG ID deduplication in `Processor`, (2) `README.md` user-guide rewrite + `release-notes-v1.0.0.md` update, and (3) `../devblog` 6-combo verification with headless Chromium light/dark screenshots and PR #71 body revision.
+    - Verified `mmdc 11.14.0` `-I` scoping with `-2` suffix (zero `jmp-*` overlap), local Puppeteer/Playwright availability, and `gh 2.99.0 --attach`.
+    - Updated `memory-bank/active/activeContext.md` to `PLAN - COMPLETE`.
+* Decisions made
+    - Fix duplicate inline SVG IDs per page via occurrence suffix (`<cache_key>-2`, `<cache_key>-3`, …) in `Processor` (inline mode only) rather than leaving duplicate DOM IDs with a warning; `file` mode and cross-page caching remain unchanged.
+    - Convert top-level blocks in forward document order and splice replacements in reverse order so occurrence indices match reading order.
+
+
 

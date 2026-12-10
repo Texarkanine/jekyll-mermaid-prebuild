@@ -1,11 +1,14 @@
 # Active Context
 
-## Current Task: Inline SVG Rework — Duplicate ID Handling, README Polish, and Devblog Visual Proof
-**Phase:** COMPLEXITY-ANALYSIS - COMPLETE
+## Current Task: Inline SVG Rework — Duplicate ID Deduplication, README User Guide, and Devblog Visual Proof
+**Phase:** PLAN - COMPLETE
 
 ## What Was Done
-- Initiated rework on `58-inline-svg-v1` (preserving original brief, reflection, creative doc, and release-notes draft).
-- Classified rework as **Level 2** (Simple Enhancement): contained rework spanning inline duplicate-ID handling, `README.md` user-guide rewrite, release-notes update, real-site (`../devblog`) headless Chromium visual proof across all 6 delivery × color-scheme combinations, and PR #71 body revision — no architectural redesign required.
+- Completed Level 2 planning in `memory-bank/active/tasks.md` across 3 units:
+  1. Executable TDD unit: Per-page inline SVG ID deduplication (`<cache_key>-2`, `<cache_key>-3`, …) in `Processor#process_content` and `#convert_block` (with `file` mode and cross-page caching untouched, and forward conversion + reverse splicing).
+  2. Prose/policy unit: `README.md` rewrite into a scannable user guide (complete commented config block up front, proper Markdown sections instead of numbered prose lists, ISO 24495 + ASD-STE100 + `markdown-style.mdc` + `/architecture-docs` principles) and `memory-bank/active/release-notes-v1.0.0.md` update.
+  3. Prose/policy verification unit: Real-site verification on `../devblog` across all 6 `file | inline` × `light | dark | auto` combinations with headless Chromium light/dark screenshots, clean `../devblog` restore, and PR #71 body update via `gh pr edit 71 --attach`.
+- Empirically verified `mmdc 11.14.0` `-I jmp-11111111` vs. `-I jmp-11111111-2` (zero `jmp-*` ID overlap), global Puppeteer / `uv` Playwright availability, and `gh 2.99.0` `--attach`.
 
 ## Next Step
-- Load and execute Level 2 Plan Phase (`.cursor/skills/shared/niko/references/level2/level2-plan.md`).
+- Save work before Preflight and spawn the Level 2 Preflight subagent (`/niko-preflight`).
