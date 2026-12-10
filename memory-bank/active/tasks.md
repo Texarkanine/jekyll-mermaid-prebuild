@@ -165,7 +165,7 @@ flowchart LR
 3. Write tests and run red: Fill in assertions on `Open3.capture3` argv and run `bundle exec rspec spec/jekyll_mermaid_prebuild/mmdc_wrapper_spec.rb` to confirm failure.
 4. Write code and run green: Append `["-I", svg_id]` when `svg_id && !svg_id.empty?` in `MmdcWrapper.render`; run `mmdc_wrapper_spec.rb` until green.
 
-### 3. SvgPostProcessor scoped CSS injection — executable
+### 3. SvgPostProcessor scoped CSS injection — executable ✅
 
 - Files: `lib/jekyll-mermaid-prebuild/svg_post_processor.rb`, `spec/jekyll_mermaid_prebuild/svg_post_processor_spec.rb`
 - Creative ref: `memory-bank/active/creative/creative-inline-svg.md`
