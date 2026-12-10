@@ -788,6 +788,21 @@ RSpec.describe JekyllMermaidPrebuild::Hooks do
         expect(Dir.exist?(File.join(@temp_dir, "_site"))).to be false
         expect(site_data["mermaid_prebuild_svgs"]).to eq({})
       end
+
+      it "assigns distinct jmp- svg ids to repeated identical diagrams in one document" do
+        holder[:content] = "#{markdown}\n#{markdown}"
+
+        run_inline_lifecycle(site)
+        html = holder[:content]
+        figures = mermaid_figures(html)
+        ids = figures.map { |fig| element_svgs(fig).first.attributes["id"] }
+
+        expect(figures.size).to eq(2)
+        expect(ids.first).to match(/\Ajmp-[a-f0-9]{8}\z/)
+        expect(ids.last).to eq("#{ids.first}-2")
+        expect(Dir.exist?(File.join(@temp_dir, "_site"))).to be false
+        expect(site_data["mermaid_prebuild_svgs"]).to eq({})
+      end
     end
 
     context "when the color scheme is auto" do

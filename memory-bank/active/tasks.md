@@ -29,7 +29,7 @@ Eliminate duplicate DOM `jmp-*` SVG IDs when byte-identical Mermaid diagrams rep
 
 ## Implementation Plan
 
-### 1. Per-page inline SVG ID deduplication in `Processor` — executable
+### 1. Per-page inline SVG ID deduplication in `Processor` — executable ✅
 
 - Files: `lib/jekyll-mermaid-prebuild/processor.rb`, `spec/jekyll_mermaid_prebuild/processor_convert_and_digest_spec.rb`, `spec/jekyll_mermaid_prebuild/processor_process_content_spec.rb`, `spec/jekyll_mermaid_prebuild/hooks_spec.rb`
 
