@@ -136,13 +136,6 @@ Automatic compensation applies when:
 
 Other labels pass through unchanged; for unsupported syntax (such as backtick markdown strings), add `&nbsp;` directly in the label.
 
-```yaml
-mermaid_prebuild:
-  postprocessing:
-    emoji_width_compensation:
-      flowchart: true
-```
-
 ## Styling Diagrams with CSS
 
 Every diagram is wrapped in `<figure class="jmp-diagram">` regardless of configuration. Put outer layout, spacing, border, and alignment rules on `figure.jmp-diagram`:
