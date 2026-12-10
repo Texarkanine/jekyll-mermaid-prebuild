@@ -8,6 +8,28 @@ Add inline SVG output support (`output.mode: inline`) alongside a structured `ou
 
 ## Pinned Info
 
+### Target Configuration Schema
+
+Canonical v1.0.0 `_config.yml` surface for `mermaid_prebuild` — pinned as the north star for `Configuration`, specs, `README.md`, and the release-notes migration script.
+
+```yaml
+mermaid_prebuild:
+  enabled: true                  # default: true
+  output:
+    mode: file                   # file (default) | inline
+    dir: assets/svg              # default: assets/svg; only applies when mode: file (warns if set with inline)
+  prefers-color-scheme:
+    mode: light                  # light (default) | dark | auto
+    background-color:
+      light: white               # default: white (use `transparent` to inherit page/figure background)
+      dark: black                # default: black
+  postprocessing:
+    text_centering: true         # default: true
+    overflow_protection: true    # default: true
+    edge_label_padding: 0        # default: 0 (off)
+    emoji_width_compensation: {} # optional map of diagram type => boolean
+```
+
 ### Delivery and Color-Scheme Architecture
 
 Shows how `Configuration` separates delivery (`output`) from theming (`prefers-color-scheme`) and how `Processor`, `Generator`, `MmdcWrapper`, `SvgPostProcessor`, and `Hooks` collaborate across both `file` and `inline` output modes.
