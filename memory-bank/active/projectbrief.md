@@ -49,3 +49,12 @@ An existing user upgrading from `0.7.x` to `1.0.0` runs a surgical, comment-pres
 3. `Configuration` warns cleanly on non-Hash `output`, invalid `output.mode`, and `output.dir` set alongside `output.mode: inline`.
 4. Full RSpec suite, RuboCop, and Mutant pass cleanly with no regressions.
 5. `README.md` accurately reflects the v1.0.0 interface, and the verified surgical migration script + v1.0.0 release-notes draft is ready for release.
+
+## Rework
+
+### Feedback & Goals
+
+1. **Duplicate DOM `id` on identical inline diagrams**: Two byte-identical Mermaid diagrams on one page are harmless in `file` mode (both `<img>` tags reference one external `.svg` file), but in `inline` mode both embed `<svg id="jmp-<stem>">` into the same document tree, violating SVG/HTML `id` uniqueness. Rework to fix this issue (at minimum warning, or deduplicating per-page IDs — decide cleanly in planning) and update `memory-bank/active/release-notes-v1.0.0.md` accordingly.
+2. **README user-guide polish**: Replace dense wall-of-text paragraphs (such as lines 89–93 under `Output mode`) with clear, scannable prose modeled on `../SumMem`, `../ai-rizz`, and `../stockroom`. Because this repo has no ProperDocs site yet, keep all usage documentation in `README.md` without letting it bloat: put a complete, commented configuration block up front in the Configuration section for quick reference, then detail only non-obvious topics.
+3. **Real-site visual verification & PR #71 body revision**: Temporarily test this checkout against `../devblog` (focusing on `the-load-bearing-pipeline-was-human` and `all-it-took-was-broken-firmware`), verify all `output.mode` (`file`, `inline`) × `prefers-color-scheme.mode` (`light`, `dark`, `auto`) combinations in headless Chromium under light and dark color-scheme preferences with screenshots, restore `../devblog` cleanly, and revise PR #71's body to include that proof.
+

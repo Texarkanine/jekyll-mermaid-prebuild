@@ -79,3 +79,12 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - The preflight advisories were the user-visible bugs. QA found wording and duplication only
     - `\s` matches newlines, so a repeated `(\n\s*)` group does not collapse more blank lines than `\n\s*\n`
     - `bump-minor-pre-major` keeps `feat!:` on 0.7.0 at 0.8.0; `Release-As: 1.0.0` is what forces the major
+
+## 2026-12-10 - REWORK INITIATED (from Level 3)
+
+* Operator feedback
+    - Fix the duplicate DOM `id` issue when two byte-identical Mermaid diagrams appear on the same page in `output.mode: inline` (file mode is unaffected because both figures reference one external `.svg` file; inline mode duplicates `<svg id="jmp-<stem>">` in one document tree — emit a warning or fix unique per-page IDs).
+    - Rewrite `README.md` into a crisp, scannable user guide (eliminating long wall-of-text paragraphs like lines 89–93): include a complete, commented config block for quick access and only go into detail on non-obvious behavior; match the documentation style of `../SumMem`, `../ai-rizz`, and `../stockroom` without adding a ProperDocs site.
+    - Verify the full `file | inline` × `light | dark | auto` matrix on a real Jekyll site (`../devblog`, specifically `the-load-bearing-pipeline-was-human` and `all-it-took-was-broken-firmware`), capture headless Chromium screenshots under both light and dark `prefers-color-scheme` emulation to prove all combinations work, and revise PR #71's body with that proof.
+    - Update `memory-bank/active/release-notes-v1.0.0.md` to reflect the duplicate-ID rework.
+
