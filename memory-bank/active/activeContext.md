@@ -1,7 +1,7 @@
 # Active Context
 
 ## Current Task: Inline SVG Support and v1.0.0 Config and Class Schema
-**Phase:** BUILD - IN PROGRESS (unit 1 of 8 complete)
+**Phase:** BUILD - IN PROGRESS (units 1–4 of 8 complete)
 
 ## What Was Done
 - Completed Level 3 implementation plan in `memory-bank/active/tasks.md` covering 6 executable TDD component units (`Configuration`, `MmdcWrapper`, `SvgPostProcessor`, `Generator`, `Processor`, `Hooks`) and 2 prose/policy units (`README.md`, `memory-bank/active/release-notes-v1.0.0.md` with surgical `Psych` migration script).

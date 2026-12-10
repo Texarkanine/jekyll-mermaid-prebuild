@@ -175,7 +175,7 @@ flowchart LR
 3. Write tests and run red: Fill in assertions verifying `#<svg_id> foreignObject{overflow:visible;}` and `#<svg_id> foreignObject > div{display:block !important;text-align:center;}` inside `<style>` plus idempotency; run `svg_post_processor_spec.rb` to confirm failure.
 4. Write code and run green: Build scoped rule when `svg_id && !svg_id.empty?` (shared private helper or inline rule construction) and preserve idempotency + rescue behavior; run `svg_post_processor_spec.rb` until green.
 
-### 4. Generator scoped IDs, `jmp-diagram*` classes, and inline figure HTML — executable
+### 4. Generator scoped IDs, `jmp-diagram*` classes, and inline figure HTML — executable ✅
 
 - Files: `lib/jekyll-mermaid-prebuild/generator.rb`, `spec/support/html_fragment_helpers.rb`, `spec/jekyll_mermaid_prebuild/generator_spec.rb`
 - Creative ref: `memory-bank/active/creative/creative-inline-svg.md`
