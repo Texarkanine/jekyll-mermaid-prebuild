@@ -146,3 +146,15 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
 * Insights
     - The 7 rework commits are not pushed yet, but PR #71's body already describes them. Push before Reflect.
     - PR #71 links to the ephemeral `memory-bank/active/release-notes-v1.0.0.md`. Those links will break after archive and merge.
+
+## 2026-12-10 - REFLECT (REWORK) - COMPLETE
+
+* Work completed
+    - Wrote `memory-bank/active/reflection/reflection-58-inline-svg-v1-rework.md`
+    - Reconciled persistent files: skipped `productContext.md`, `systemPatterns.md`, and `techContext.md` (no facts invalidated and no new system-level contracts; `-N` repeat stems are internal to `Processor`)
+* Decisions made
+    - Push `feat/inline-svg` so PR #71's diff matches its updated proof body; stop at Reflect terminal node for operator review and `/niko-archive`
+* Insights
+    - `if count` in `render_stem` avoided an equivalent Mutant survivor (`<= 1`) caught early by Preflight
+    - Real-site Chromium checks must scroll lazy-loaded images (`jekyll-loading-lazy`) into view before checking image dimensions
+
