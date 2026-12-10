@@ -1,7 +1,7 @@
 # Active Context
 
 ## Current Task: Inline SVG Rework — Duplicate ID Deduplication, README User Guide, and Devblog Visual Proof
-**Phase:** BUILD - COMPLETE
+**Phase:** QA - COMPLETE (PASS)
 
 ## What Was Done
 - **Unit 1 (executable TDD)**: Added per-document inline SVG ID deduplication in `/home/mobaxterm/git/jekyll-mermaid-prebuild/lib/jekyll-mermaid-prebuild/processor.rb` (`Processor#process_content` converts in forward document order with a per-document `seen_keys` hash and splices in reverse order; `Processor#convert_block(block, seen_keys: nil)` delegates stem selection to private `render_stem`). First occurrence keeps `<cache_key>` (sharing cache with `file` mode), and 2nd+ identical inline occurrences in the same document use `<cache_key>-2`, `<cache_key>-3`, … (`file` mode and separate documents remain unsuffixed). Added tests in:

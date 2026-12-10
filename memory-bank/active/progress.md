@@ -134,3 +134,15 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
 
 
 
+
+## 2026-12-10 - QA (REWORK) - COMPLETE (PASS)
+
+* Work completed
+    - Reviewed the rework diff (`9aa78d1..304c9d8`) against the plan for KISS, DRY, YAGNI, completeness, regressions, integrity, and documentation.
+    - Re-ran the checks independently: RSpec (491 examples, 0 failures, 100% lines), RuboCop (0 offenses), and Mutant on `Processor*` (1075/1075 kills).
+    - Wrote `memory-bank/active/.qa-validation-status` (`PASS`) and recorded findings under `## QA Results` in `tasks.md`.
+* Decisions made
+    - PASS: the implementation is acceptable as-is. Four advisories, none of which needs a Build rerun.
+* Insights
+    - The 7 rework commits are not pushed yet, but PR #71's body already describes them. Push before Reflect.
+    - PR #71 links to the ephemeral `memory-bank/active/release-notes-v1.0.0.md`. Those links will break after archive and merge.

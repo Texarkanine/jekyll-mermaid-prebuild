@@ -119,4 +119,19 @@ No new runtime or test dependencies. Tooling for Step 3 verification was already
 - [x] Pre-Mortem complete
 - [x] Preflight
 - [x] Build
-- [ ] QA
+- [x] QA
+
+## QA Results
+
+**Result:** PASS (advisories only; the implementation is acceptable as-is)
+
+Independently re-verified: `bundle exec rspec` (491 examples, 0 failures, 520/520 lines), `bundle exec rubocop` (26 files, 0 offenses), `bundle exec mutant run -- 'JekyllMermaidPrebuild::Processor*'` (1075/1075 kills, 100.00%). `git -C ../devblog status --short` is clean, and `.scratch/` is ignored.
+
+- **KISS / DRY / YAGNI: PASS.** `render_stem` is a small private helper next to `inline_conversion`. Converting in document order and splicing in reverse is the simplest correct way to number occurrences. No Generator changes were needed, and nothing speculative was added. The `seen_keys: nil` default is used by the existing direct `convert_block` callers.
+- **Completeness: PASS.** Every planned test exists and passes. Preflight Advisory 1 (extra cache files for repeated diagrams) and Advisory 2 (IDs are unique per document, not per HTML page) are both stated accurately in the README Caching and Scoped IDs sections and in the release notes.
+- **Regression: PASS.** The `"when generation fails for the first block only"` spec now matches its own description. `file` mode and cross-document caching keep the unsuffixed key; tests check this and also check that `seen_keys` stays empty in `file` mode.
+- **Integrity: PASS.** No debug artifacts, placeholders, or magic values. The README matches the code: the figure HTML, `jmp-` scoped rules, the 256-character background limit, the `output` validation warnings, and a config block that lists every key.
+- **Advisory 1 (process, act before Reflect): PR #71 body is ahead of the remote branch.** The local `feat/inline-svg` is 7 commits ahead of `origin`, and none of the rework is pushed. Plan Unit 3 step 6 said to update the PR body "after pushing the rework commits". Until the push, the PR body describes per-document deduplication and the rewritten README, but the PR diff contains neither. Push before review or reflection. The test and Mutant numbers in the body match the current HEAD.
+- **Advisory 2 (PR body): links to an ephemeral file.** PR #71 links to `memory-bank/active/release-notes-v1.0.0.md` on the `feat/inline-svg` branch. Archive deletes that file and the branch goes away after merge, so the links will break. Before merge, move the migration script into the GitHub Release or Release Please PR, or drop the links.
+- **Advisory 3 (README precision, non-blocking).** The Scoped IDs section says every SVG renders with `mmdc -I jmp-<digest>`, but `auto` dark variants use `jmp-<digest>-dark`. The Text Rendering Fixes intro says labels "shift or clip by 7–22%"; the old wording said `<foreignObject>` widths differ by about 7–22% between build environments. Both are small, optional wording fixes.
+- **Advisory 4 (for Reflect): `systemPatterns.md` caching paragraph.** It says the 8-character digest is the Generator cache key. In inline mode, repeated diagrams now use `<digest>-N` stems. This only matters inside one subsystem, so it probably does not meet the systemPatterns bar; Reflect should decide.
