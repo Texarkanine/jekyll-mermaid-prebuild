@@ -31,3 +31,13 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
 * Insights
     - `Configuration` has 109 code lines (well under RuboCop's 200-line `Metrics/ClassLength` limit), giving ample headroom for `parse_output` and `normalize_output_mode`
     - Scoped `#jmp-<stem> foreignObject...` rules work in both standalone `<img>` SVGs and inline HTML SVGs, so cached SVG bytes stay identical across `file` and `inline` modes
+
+## 2026-12-10 - PREFLIGHT - COMPLETE
+
+* Work completed
+    - Validated `memory-bank/active/tasks.md` against the codebase (TDD encoding, conventions, dependency impact, conflicts, completeness)
+    - Wrote `memory-bank/active/.preflight-status`; first line: `PASS WITH ADVISORY`
+* Decisions made
+    - No in-phase plan edits required (no TDD step swaps or strikes)
+* Insights
+    - Advisories: scoped/unscoped idempotency-guard test case, hooks integration spec needs a temp working directory, release-notes draft survives archive only if relocated, guard against blank lines inside inline figures for Kramdown
