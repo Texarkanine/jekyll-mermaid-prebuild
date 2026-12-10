@@ -41,3 +41,18 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - No in-phase plan edits required (no TDD step swaps or strikes)
 * Insights
     - Advisories: scoped/unscoped idempotency-guard test case, hooks integration spec needs a temp working directory, release-notes draft survives archive only if relocated, guard against blank lines inside inline figures for Kramdown
+
+## 2026-12-10 - BUILD - COMPLETE
+
+* Work completed
+    - Shipped units 1–8: `output` config, `mmdc -I`, scoped CSS, `jmp-*` HTML, inline processor delivery, hooks logging and inline lifecycle, README, and verified v1.0.0 release notes with the Psych span-rewrite script
+    - Folded in the five preflight advisories, including `Dir.chdir` in the hooks integration spec and the blank-line collapse inside inline figures
+    - Real `mmdc` 11.14.0 plus Kramdown on two inline diagrams in light, dark, and auto: 2, 2, and 4 `<svg>` elements, scoped `jmp-` ids, no `my-svg`, and the result parsed as XML
+    - `bundle exec rspec`: 482 examples, 0 failures, line coverage 507/507. `bundle exec rubocop`: 26 files, no offenses. `bundle exec mutant run`: 4345/4345 kills, 100% coverage
+* Decisions made
+    - Dropped the dead Hash guard in `output_dir_specified?`. Inline cache lookups use `Hash#fetch`. Blank-line collapse is `gsub(/\n\s*\n/, "\n")`
+    - The 1.0.0 commit needs both `feat!:` and `Release-As: 1.0.0` because `bump-minor-pre-major` is true
+    - Archive must copy `memory-bank/active/release-notes-v1.0.0.md` into the archive entry and the release PR body before `active/` is deleted
+* Insights
+    - File and inline modes share cached SVG bytes. Switching `output.mode` does not change the digest. The `svg_id=jmp` token is what invalidates pre-v1 caches
+    - A flow-style `mermaid_prebuild` mapping, tab indentation, or a config that already has both `output` and `output_dir` is left unchanged by the migration script

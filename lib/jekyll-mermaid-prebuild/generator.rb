@@ -167,7 +167,7 @@ module JekyllMermaidPrebuild
     end
 
     def without_blank_lines(markup)
-      markup.to_s.gsub(/(\n\s*)+\n/, "\n")
+      markup.gsub(/\n\s*\n/, "\n")
     end
   end
 end

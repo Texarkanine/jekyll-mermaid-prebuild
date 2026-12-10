@@ -265,7 +265,7 @@ RSpec.describe JekyllMermaidPrebuild::Hooks do
         allow(generator).to receive_messages(
           generate: { "deadbeef" => File.join(@temp_dir, "deadbeef.svg") },
           build_svg_url: "/assets/svg/deadbeef.svg",
-          build_figure_html: "<figure class=\"mermaid-diagram\"/>"
+          build_figure_html: "<figure class=\"jmp-diagram\"/>"
         )
         _result, count, svgs = processor.process_content("```mermaid\nA\n```\n", site)
         expect(count).to eq(1)
@@ -356,6 +356,99 @@ RSpec.describe JekyllMermaidPrebuild::Hooks do
         expect(logger).to have_received(:warn).with(
           "MermaidPrebuild:",
           a_string_matching(/unknown error/)
+        )
+      end
+    end
+
+    context "when output mode is file" do
+      let(:site_config) do
+        { "mermaid_prebuild" => { "output" => { "mode" => "file", "dir" => "images/diagrams" } } }
+      end
+
+      before do
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive_messages(check_status: :ok, version: "11.0.0")
+      end
+
+      it "logs the output directory" do
+        described_class.initialize_system(site)
+
+        expect(logger).to have_received(:info).with(
+          "MermaidPrebuild:",
+          "Output directory: images/diagrams"
+        )
+      end
+    end
+
+    context "when output mode is inline and the color scheme is light" do
+      let(:site_config) do
+        {
+          "mermaid_prebuild" => {
+            "output" => { "mode" => "inline" },
+            "prefers-color-scheme" => { "mode" => "light" }
+          }
+        }
+      end
+
+      before do
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive_messages(check_status: :ok, version: "11.0.0")
+      end
+
+      it "logs inline mode and not an output directory" do
+        described_class.initialize_system(site)
+
+        expect(logger).to have_received(:info).with("MermaidPrebuild:", "Output mode: inline")
+        expect(logger).not_to have_received(:info).with(
+          "MermaidPrebuild:",
+          a_string_matching(/Output directory:/)
+        )
+      end
+    end
+
+    context "when output mode is inline and the color scheme is dark" do
+      let(:site_config) do
+        {
+          "mermaid_prebuild" => {
+            "output" => { "mode" => "inline" },
+            "prefers-color-scheme" => { "mode" => "dark" }
+          }
+        }
+      end
+
+      before do
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive_messages(check_status: :ok, version: "11.0.0")
+      end
+
+      it "logs inline mode and not an output directory" do
+        described_class.initialize_system(site)
+
+        expect(logger).to have_received(:info).with("MermaidPrebuild:", "Output mode: inline")
+        expect(logger).not_to have_received(:info).with(
+          "MermaidPrebuild:",
+          a_string_matching(/Output directory:/)
+        )
+      end
+    end
+
+    context "when output mode is inline and the color scheme is auto" do
+      let(:site_config) do
+        {
+          "mermaid_prebuild" => {
+            "output" => { "mode" => "inline" },
+            "prefers-color-scheme" => { "mode" => "auto" }
+          }
+        }
+      end
+
+      before do
+        allow(JekyllMermaidPrebuild::MmdcWrapper).to receive_messages(check_status: :ok, version: "11.0.0")
+      end
+
+      it "logs that auto mode embeds both svgs" do
+        described_class.initialize_system(site)
+
+        expect(logger).to have_received(:info).with(
+          "MermaidPrebuild:",
+          "Output mode: inline (auto mode embeds both light and dark SVGs per diagram)"
         )
       end
     end
@@ -634,6 +727,92 @@ RSpec.describe JekyllMermaidPrebuild::Hooks do
       site_data.delete("mermaid_prebuild_svgs")
 
       expect { described_class.copy_generated_svgs(site) }.not_to raise_error
+    end
+  end
+
+  describe "inline lifecycle" do
+    let(:site_data) { {} }
+    let(:markdown) { "```mermaid\ngraph TD\nA-->B\n```\n" }
+    let(:holder) { { content: markdown } }
+    let(:document) { instance_double(Jekyll::Document, relative_path: "diagram.md") }
+    let(:site) do
+      instance_double(
+        Jekyll::Site,
+        config: site_config,
+        data: site_data,
+        source: @temp_dir,
+        dest: File.join(@temp_dir, "_site"),
+        documents: [document],
+        pages: []
+      )
+    end
+
+    before do
+      allow(document).to receive(:content) { holder[:content] }
+      allow(document).to receive(:content=) { |value| holder[:content] = value }
+      allow(JekyllMermaidPrebuild::MmdcWrapper).to receive_messages(check_status: :ok, version: "11.14.0")
+      allow(JekyllMermaidPrebuild::MmdcWrapper).to receive(:render) do |_source, output_path, **opts|
+        svg_id = opts[:svg_id]
+        File.write(output_path, %(<svg id="#{svg_id}"><style>##{svg_id}{fill:#333;}</style><g/></svg>))
+        true
+      end
+    end
+
+    def run_inline_lifecycle(site)
+      Dir.chdir(@temp_dir) do
+        described_class.initialize_system(site)
+        described_class.process_site(site)
+        described_class.copy_generated_svgs(site)
+      end
+    end
+
+    context "when the color scheme is light" do
+      let(:site_config) do
+        {
+          "mermaid_prebuild" => {
+            "output" => { "mode" => "inline" },
+            "prefers-color-scheme" => { "mode" => "light" }
+          }
+        }
+      end
+
+      it "embeds one scoped svg and creates no site files" do
+        run_inline_lifecycle(site)
+        html = holder[:content]
+        figures = mermaid_figures(html)
+        svg_id = element_svgs(figures.first).first.attributes["id"]
+
+        expect(figures.size).to eq(1)
+        expect(svg_id).to match(/\Ajmp-[a-f0-9]{8}\z/)
+        expect(html).to include("##{svg_id} foreignObject{overflow:visible;}")
+        expect(Dir.exist?(File.join(@temp_dir, "_site"))).to be false
+        expect(site_data["mermaid_prebuild_svgs"]).to eq({})
+      end
+    end
+
+    context "when the color scheme is auto" do
+      let(:site_config) do
+        {
+          "mermaid_prebuild" => {
+            "output" => { "mode" => "inline" },
+            "prefers-color-scheme" => { "mode" => "auto" }
+          }
+        }
+      end
+
+      it "embeds both scoped svgs and creates no site files" do
+        run_inline_lifecycle(site)
+        html = holder[:content]
+        ids = element_svgs(mermaid_figures(html).first).map { |svg| svg.attributes["id"] }
+
+        expect(ids).to contain_exactly(
+          a_string_matching(/\Ajmp-[a-f0-9]{8}\z/),
+          a_string_matching(/\Ajmp-[a-f0-9]{8}-dark\z/)
+        )
+        expect(prefers_color_scheme_dark_rule?(html)).to be true
+        expect(Dir.exist?(File.join(@temp_dir, "_site"))).to be false
+        expect(site_data["mermaid_prebuild_svgs"]).to eq({})
+      end
     end
   end
 

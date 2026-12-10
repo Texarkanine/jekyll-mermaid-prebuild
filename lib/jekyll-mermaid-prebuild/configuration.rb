@@ -219,11 +219,9 @@ module JekyllMermaidPrebuild
 
     private
 
-    # @param value [Object]
-    # @return [Boolean] true when the output Hash includes a dir key
+    # @param value [Hash] output mapping; callers only pass one when mode is inline
+    # @return [Boolean] true when the mapping includes a dir key
     def output_dir_specified?(value)
-      return false unless value.is_a?(Hash)
-
       value.key?("dir") || value.key?(:dir)
     end
   end

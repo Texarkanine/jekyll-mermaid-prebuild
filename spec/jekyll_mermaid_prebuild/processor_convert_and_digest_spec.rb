@@ -235,6 +235,12 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
         )
       end
 
+      it "raises KeyError when the light cache path is absent" do
+        allow(generator).to receive(:generate).and_return({ "missing" => "unused.svg" })
+
+        expect { processor.convert_block(block) }.to raise_error(KeyError)
+      end
+
       it "embeds the cached svg and copies nothing" do
         expect(generator).not_to receive(:build_svg_url)
         expect(generator).not_to receive(:build_figure_html)
@@ -270,6 +276,16 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
             JekyllMermaidPrebuild::Configuration,
             **configuration_processor_attrs(cache_dir, output_mode: :inline, prefers_color_scheme: :auto)
           )
+        end
+
+        it "raises KeyError when the dark cache path is absent" do
+          allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+            path = File.join(cache_dir, "#{key}.svg")
+            File.write(path, "<svg/>")
+            { key => path }
+          end
+
+          expect { processor.convert_block(block) }.to raise_error(KeyError)
         end
 
         it "embeds both cached svgs and copies nothing" do

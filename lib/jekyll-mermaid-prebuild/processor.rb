@@ -178,9 +178,9 @@ module JekyllMermaidPrebuild
     # @param cache_key [String]
     # @return [Hash] empty svgs plus inline figure HTML
     def inline_conversion(paths, cache_key)
-      light_svg = File.read(paths[cache_key])
+      light_svg = File.read(paths.fetch(cache_key))
       html = if @config.prefers_color_scheme == :auto
-               dark_svg = File.read(paths["#{cache_key}-dark"])
+               dark_svg = File.read(paths.fetch("#{cache_key}-dark"))
                @generator.build_inline_figure_html(light_svg, dark_svg_markup: dark_svg)
              else
                @generator.build_inline_figure_html(light_svg)

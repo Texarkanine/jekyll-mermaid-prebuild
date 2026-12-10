@@ -195,7 +195,7 @@ flowchart LR
 3. Write tests and run red: Implement assertions verifying `File.read` of cached SVG(s), `build_inline_figure_html` arguments, absence of `build_svg_url`/`build_figure_html` calls, and empty `svgs` hash in `:inline` mode; run both processor spec files to confirm failures.
 4. Write code and run green: Add `parts << "svg_id=jmp"` in `digest_string_for_cache` and implement the `:inline` branch in `convert_block` (reading light and optional `-dark` cached files, calling `build_inline_figure_html`, returning `{ svgs: {}, html: html }`); run processor specs until green.
 
-### 6. Hooks startup logging and inline end-to-end integration — executable
+### 6. Hooks startup logging and inline end-to-end integration — executable ✅
 
 - Files: `lib/jekyll-mermaid-prebuild/hooks.rb`, `spec/jekyll_mermaid_prebuild/hooks_spec.rb`
 - Creative ref: `memory-bank/active/creative/creative-inline-svg.md`
@@ -205,7 +205,7 @@ flowchart LR
 3. Write tests and run red: Implement assertions in `spec/jekyll_mermaid_prebuild/hooks_spec.rb` and run it to confirm failures.
 4. Write code and run green: Update `Hooks.initialize_system` logging branch on `config.output_mode == :inline` (including the `auto` dual-SVG note when `config.prefers_color_scheme == :auto`); run full test suite (`bundle exec rspec`), `bundle exec rubocop`, and `bundle exec mutant run` until all pass.
 
-### 7. README v1.0.0 documentation — prose/policy
+### 7. README v1.0.0 documentation — prose/policy ✅
 
 - Files: `README.md`
 - No tests: prose/policy artifact
@@ -215,7 +215,7 @@ flowchart LR
 2. Add an `Output mode` section documenting `file` vs. `inline`, the CSS-styling recipe (`output.mode: inline` + `prefers-color-scheme.mode: light` + `background-color.light: transparent`), the `inline` + `auto` 2× HTML payload tradeoff, and the inline SVG DOM trust note.
 3. Update `Color scheme` and `Caching` sections for `jmp-diagram*` classes and `svg_id` cache behavior, ensuring zero legacy-key or migration prose appears in `README.md`.
 
-### 8. Release notes v1.0.0 draft and surgical migration script — prose/policy
+### 8. Release notes v1.0.0 draft and surgical migration script — prose/policy ✅
 
 - Files: `memory-bank/active/release-notes-v1.0.0.md`
 - No tests: prose/policy artifact (verify script empirically in scratch run against representative `_config.yml` fixtures during build)
@@ -255,5 +255,5 @@ No new technology — validation not required. All required capabilities were al
 - [x] Technology validation complete
 - [x] Pre-Mortem complete
 - [x] Preflight
-- [ ] Build
+- [x] Build
 - [ ] QA

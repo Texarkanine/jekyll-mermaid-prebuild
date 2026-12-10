@@ -7,15 +7,15 @@ Pre-render [Mermaid](https://mermaid.js.org/) diagrams to SVG at Jekyll build ti
 
 ## Why?
 
-The mermaid.js library is **~2MB** minified. This plugin renders your diagrams to static SVG files during the Jekyll build, so your visitors don't need to download and execute any JavaScript.
+The mermaid.js library is **~2MB** minified. This plugin renders your diagrams to static SVG during the Jekyll build, so your visitors don't need to download and execute any JavaScript.
 
 ## Features
 
-- Converts mermaid code blocks to SVG files at build time
+- Converts mermaid code blocks to SVG at build time, as linked files or inline markup
 - Supports both backtick (`` ``` ``) and tilde (`~~~`) fenced code blocks
 - Intelligent caching - only regenerates changed diagrams
-- Clickable diagrams - link to full-size SVG for complex diagrams
-- Configurable output directory
+- Clickable diagrams in file mode - link to the full-size SVG
+- File or inline output, with light, dark, or automatic color schemes
 
 ## Requirements
 
@@ -70,21 +70,41 @@ flowchart LR
 ```
 ~~~
 
-The plugin will automatically convert these to SVG files at build time.
+The plugin converts these to SVG at build time.
 
 ### Output
 
 The mermaid code block is replaced with:
 
 ```html
-<figure class="mermaid-diagram">
+<figure class="jmp-diagram">
   <a href="/assets/svg/abc12345.svg">
     <img src="/assets/svg/abc12345.svg" alt="Mermaid Diagram">
   </a>
 </figure>
 ```
 
-The image is wrapped in a link to itself, allowing users to click for a full-size view of complex diagrams.
+The image is wrapped in a link to itself, allowing users to click for a full-size view of complex diagrams. With `prefers-color-scheme.mode: auto`, the figure also contains `.jmp-diagram__light` and `.jmp-diagram__dark`.
+
+### Output mode
+
+`output.mode` chooses how the SVG reaches the page. It is separate from `prefers-color-scheme`.
+
+`file` (the default) writes each SVG under `output.dir` and uses the linked image above. `inline` embeds the SVG markup in `<figure class="jmp-diagram">` and does not copy SVG files into the built site. `auto` adds `.jmp-diagram__light` and `.jmp-diagram__dark`. File mode puts a link in each; inline mode embeds an SVG in each. A small stylesheet shows the one that matches the visitor's color scheme. Inline `auto` puts about twice as much diagram markup in the page. Use it when you want light and dark diagrams without writing CSS. Use inline `light` with a transparent background when you want the site's CSS to theme one SVG:
+
+```yaml
+mermaid_prebuild:
+  output:
+    mode: inline
+  prefers-color-scheme:
+    mode: light
+    background-color:
+      light: transparent
+```
+
+Then style `figure.jmp-diagram`. Inline SVG is the diagram source placed in the page DOM, the same as other HTML you author.
+
+`output` must be a mapping. A non-mapping value, or an unknown `mode`, falls back to `file` and logs a warning. `output.dir` set together with `mode: inline` logs a warning and is not used.
 
 ## Configuration
 
@@ -93,7 +113,9 @@ Add to your `_config.yml`:
 ```yaml
 mermaid_prebuild:
   enabled: true          # default: true
-  output_dir: assets/svg # default: assets/svg
+  output:
+    mode: file           # file (default) | inline — see [Output mode](#output-mode)
+    dir: assets/svg      # default: assets/svg; used when mode is file
   prefers-color-scheme:
     mode: light          # light (default) | dark | auto — see [Color scheme](#color-scheme-mermaid-theme)
     # Optional: override mmdc’s root SVG background (defaults: light=white, dark=black)
@@ -113,7 +135,7 @@ mermaid_prebuild:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `enabled` | `true` | Enable/disable the plugin |
-| `output_dir` | `assets/svg` | Directory for generated SVG files |
+| `output` | `mode: file`, `dir: assets/svg` | **Hash.** `mode` is `file` or `inline`. `dir` is the site directory for SVG files and applies when `mode` is `file`. See [Output mode](#output-mode). |
 | `prefers-color-scheme` | see below | **Hash** with `mode` (`light` / `dark` / `auto`) and optional `background-color` for chart backgrounds. See [Color scheme](#color-scheme-mermaid-theme). |
 
 #### `postprocessing` group
@@ -144,7 +166,7 @@ mermaid_prebuild:
 |--------|----------|
 | `light` | One SVG per diagram using Mermaid’s default (light) theme. |
 | `dark` | One SVG per diagram using mmdc’s dark theme (`mmdc -t dark`). |
-| `auto` | Two SVGs per diagram: `{digest}.svg` (light) and `{digest}-dark.svg` (dark). The embedded HTML uses two links with a small inline stylesheet so only the variant matching the visitor’s `prefers-color-scheme` is shown. **Build cost:** each diagram runs `mmdc` twice until both files are cached. |
+| `auto` | Two SVGs per diagram: `{digest}.svg` (light) and `{digest}-dark.svg` (dark). The figure uses `.jmp-diagram__light` and `.jmp-diagram__dark` with a small stylesheet so only the variant matching the visitor’s `prefers-color-scheme` is shown. File mode links to the two files. Inline mode embeds both SVGs. **Build cost:** each diagram runs `mmdc` twice until both files are cached. |
 
 **Chart backgrounds:** Values are injected verbatim into the root `<svg style="...">` as the CSS token after `background-color:` (for example `white`, `black`, `#fff0aa`, `rgb(0,0,0)`, `transparent`). They are validated conservatively: values containing quotes, angle brackets, backticks, semicolons, backslashes, or control characters are rejected and the default for that slot is used, with a warning. Keep values short (max 256 characters). **Do not** put raw double quotes or HTML in these strings.
 
@@ -156,9 +178,9 @@ If `prefers-color-scheme` is not a hash (for example a bare string), the plugin 
 
 When mmdc renders a diagram, headless Chromium measures text with `getBoundingClientRect()` and sets each `<foreignObject>` to exactly that width. If the viewing browser (different OS, different fonts) renders the same text at a different width, labels can clip or shift. The plugin can apply some fixes to every generated SVG (all configurable under `postprocessing:`):
 
-1. **Text centering** (`text_centering: true`, default on): Mermaid's CSS sets `text-align: center` on SVG `<g>` elements, but that has no effect on HTML inside `<foreignObject>`. The plugin injects a CSS rule (`foreignObject > div { display: block !important; text-align: center }`) so that label text centers within its container regardless of font metric differences. This is idempotent - if upstream Mermaid fixes this, the rule becomes redundant but harmless.
+1. **Text centering** (`text_centering: true`, default on): Mermaid's CSS sets `text-align: center` on SVG `<g>` elements, but that has no effect on HTML inside `<foreignObject>`. The plugin injects a CSS rule scoped to that SVG (`#jmp-<id> foreignObject > div { display: block !important; text-align: center }`) so that label text centers within its container regardless of font metric differences. This is idempotent - if upstream Mermaid fixes this, the rule becomes redundant but harmless.
 
-2. **Overflow protection** (`overflow_protection: true`, default on): SVG `<foreignObject>` elements default to `overflow: hidden`, which silently clips any text that renders wider than the container. Since different build environments can produce foreignObject widths that differ by 7–22% (ish) for identical Mermaid source, the plugin injects `foreignObject { overflow: visible }` so that labels are never truncated regardless of the magnitude of measurement mismatch. This covers both node and edge labels across all diagram types. This *could* result in labels extending beyond the bounds of their container if there was no natural padding; most cases have a few pixels of padding to spare and so this will just seamlessly fix things.
+2. **Overflow protection** (`overflow_protection: true`, default on): SVG `<foreignObject>` elements default to `overflow: hidden`, which silently clips any text that renders wider than the container. Since different build environments can produce foreignObject widths that differ by 7–22% (ish) for identical Mermaid source, the plugin injects `#jmp-<id> foreignObject { overflow: visible }` so that labels are never truncated regardless of the magnitude of measurement mismatch, and the rule does not apply to the rest of the page. This covers both node and edge labels across all diagram types. This *could* result in labels extending beyond the bounds of their container if there was no natural padding; most cases have a few pixels of padding to spare and so this will just seamlessly fix things.
 
 3. **Edge label padding** (opt-in via `edge_label_padding`): A fixed-pixel widening of **edge** label `<foreignObject>` elements across all diagram types. Edge labels have their own background rectangles, so `overflow: visible` alone can cause text to spill outside the background. Padding widens the container so the background matches the visible text.
 
@@ -212,6 +234,7 @@ Generated SVGs are cached in `.jekyll-cache/jekyll-mermaid-prebuild/`. The cache
 - Different diagrams with different content get different cache keys
 - Enabling or disabling emoji width compensation for a diagram type invalidates cache for that content (keys include compensated source when applicable)
 - Changing `edge_label_padding`, `text_centering`, `overflow_protection`, `prefers-color-scheme` mode, or chart background colors invalidates cache keys
+- The cache key includes the `jmp-` SVG id. File mode and inline mode share those cached files, so switching `output.mode` does not re-render a diagram
 
 To clear the cache:
 

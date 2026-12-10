@@ -1,15 +1,23 @@
 # Active Context
 
 ## Current Task: Inline SVG Support and v1.0.0 Config and Class Schema
-**Phase:** BUILD - IN PROGRESS (units 1–4 of 8 complete)
+**Phase:** BUILD - COMPLETE
 
 ## What Was Done
-- Completed Level 3 implementation plan in `memory-bank/active/tasks.md` covering 6 executable TDD component units (`Configuration`, `MmdcWrapper`, `SvgPostProcessor`, `Generator`, `Processor`, `Hooks`) and 2 prose/policy units (`README.md`, `memory-bank/active/release-notes-v1.0.0.md` with surgical `Psych` migration script).
-- Recorded final operator decisions:
-  - Hardcoded plugin-namespaced CSS classes (`jmp-diagram`, `jmp-diagram__light`, `jmp-diagram__dark`) and SVG IDs (`jmp-<stem>`), keeping BEM double-underscore naming and nested variant elements inside `<figure class="jmp-diagram">`.
-  - Clean breaking v1.0.0 config change (`output_dir` → `output: { mode: file | inline, dir: assets/svg }`) with automatic v1.0.0 cache-busting (`svg_id=jmp` in cache digest).
-  - Surgical comment-preserving Ruby migration script drafted for a collapsible section in v1.0.0 release notes; `README.md` documents only the shipping v1.0.0 interface.
-- Completed Preflight validation (`PASS WITH ADVISORY` in `memory-bank/active/.preflight-status`) with 5 non-blocking advisories to fold into Build.
+- Implemented all 8 plan units: `Configuration` `output` block, `mmdc -I`, scoped post-processed CSS, `jmp-*` figure HTML, inline processor delivery with `svg_id=jmp` in the cache digest, hooks startup logs plus an inline lifecycle spec, README for the v1.0.0 interface, and `memory-bank/active/release-notes-v1.0.0.md`.
+- Operator decisions kept: classes `jmp-diagram`, `jmp-diagram__light`, `jmp-diagram__dark`; SVG ids `jmp-<stem>`; `output_dir` is not read; README has no migration prose.
+- Verification: 482 examples, 0 failures; RuboCop clean; Mutant 4345/4345 kills, 100% coverage. Real `mmdc` + Kramdown inline artifacts for light, dark, and auto (two diagrams) had no `my-svg`, scoped ids, and parsed as XML.
+
+## Decisions Made During Build
+- `output_dir_specified?` only checks for a `dir` key. `parse_output` calls it after inline mode is already known, and inline mode only comes from a Hash, so an `is_a?(Hash)` guard there was dead.
+- Missing inline cache stems use `Hash#fetch` and raise `KeyError`.
+- Blank lines inside inline SVG markup collapse with `gsub(/\n\s*\n/, "\n")`. `\s` already spans newlines, so a repeated group was redundant.
+- `Release-As: 1.0.0` is required on the shipping commit. `bump-minor-pre-major` is true, so `feat!:` alone would propose 0.8.0 from 0.7.0. Use `feat!:` as well so the changelog marks the break.
+- Before archive deletes `memory-bank/active/`, copy `memory-bank/active/release-notes-v1.0.0.md` into the archive entry and into the GitHub Release / Release Please PR body. The migration script lives only in that draft.
+
+## Deviations
+- The creative doc's `mermaid-*` names were already superseded by the plan's `jmp-*` names. Build followed the plan.
+- The rejected file/inline strategy classes were not added.
 
 ## Next Step
-- Continue `/niko-build` at unit 2 (`MmdcWrapper` `--svgId`). Fold in the 5 Preflight advisories as their units come up: scoped/unscoped idempotency specs (unit 3), `Dir.chdir(@temp_dir)` in the Hooks integration test (unit 6), release-notes survival before archive (unit 8), blank-line guard in inline figures (unit 4), scoped Mutant runs per subject then one full run at the end.
+- `/niko-qa` reviews the build.

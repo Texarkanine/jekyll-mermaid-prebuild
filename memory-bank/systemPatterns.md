@@ -5,8 +5,8 @@
 This is a Jekyll plugin gem that hooks into three points of the Jekyll build lifecycle:
 
 1. **`:post_read`** — Loads configuration, checks `mmdc` availability, and creates shared `Generator` and `Processor` instances stored in `site.data`. This hook (not `:after_init`) is used because `site.data` is not reliably persistent before `:post_read`.
-2. **`:pre_render`** — Processes each document's and page's raw markdown *before* Jekyll's markdown engine runs. Mermaid code blocks are identified and replaced with image references pointing to pre-generated SVGs.
-3. **`:post_write`** — Copies the generated SVG files into the `_site` output directory.
+2. **`:pre_render`** — Processes each document's and page's raw markdown *before* Jekyll's markdown engine runs. Mermaid code blocks are identified and replaced with a linked image (`output.mode: file`) or inline SVG markup (`output.mode: inline`).
+3. **`:post_write`** — Copies generated SVG files into the `_site` output directory when output mode is file. Inline mode leaves `svgs` empty, so nothing is copied.
 
 Content is processed **before** markdown rendering. This is a deliberate design choice: operating on raw markdown (fence-level parsing) is significantly simpler and more reliable than parsing rendered HTML.
 

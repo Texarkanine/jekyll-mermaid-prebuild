@@ -523,6 +523,17 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
   end
 
   describe "#build_figure_html" do
+    let(:auto_css) do
+      <<~CSS
+        .jmp-diagram__light { display: inline; }
+        .jmp-diagram__dark { display: none; }
+        @media (prefers-color-scheme: dark) {
+          .jmp-diagram__light { display: none; }
+          .jmp-diagram__dark { display: inline; }
+        }
+      CSS
+    end
+
     it "generates figure with linked image" do
       html = generator.build_figure_html("/assets/svg/abc.svg")
 
@@ -547,7 +558,7 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
     it "emits two links and prefers-color-scheme CSS when dark_url is set" do
       html = generator.build_figure_html("/assets/svg/abc.svg", dark_url: "/assets/svg/abc-dark.svg")
 
-      expect(prefers_color_scheme_dark_rule?(html)).to be(true)
+      expect(html).to include(auto_css)
       figures = mermaid_figures(html)
       expect(figures.size).to eq(1)
       light = figure_anchors(figures.first, css_class: "jmp-diagram__light").first
@@ -605,6 +616,14 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
       expect(html).to include(".jmp-diagram__dark { display: none; }")
       expect(html).to include(".jmp-diagram__light { display: none; }")
       expect(html).to include(".jmp-diagram__dark { display: block; }")
+    end
+
+    it "collapses every whitespace-only gap to one newline" do
+      svg = "<svg id=\"jmp-a\">\n \n\n<g/>\n\n</svg>"
+      html = generator.build_inline_figure_html(svg)
+      figure = html[%r{<figure\b.*?</figure>}m]
+
+      expect(figure).to include("<svg id=\"jmp-a\">\n<g/>\n</svg>")
     end
 
     it "does not emit a blank line inside a single inline figure" do
