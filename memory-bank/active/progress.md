@@ -67,3 +67,15 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - No blocking findings; no source edits made during QA
 * Insights
     - Advisories only: `"svg_id=jmp"` literal duplicates `Generator::SVG_ID_PREFIX`, `Hooks.output_line` lacks a YARD comment, toggle `<style>` text is repeated across the two figure builders, and one README paragraph is dense
+
+## 2026-12-10 - REFLECT - COMPLETE
+
+* Work completed
+    - Wrote `memory-bank/active/reflection/reflection-58-inline-svg-v1.md`
+    - Reconciled persistent files: `productContext.md` no longer says every diagram becomes a linked image
+* Decisions made
+    - Archive must copy the v1.0.0 release-notes draft out of `memory-bank/active/` before that directory is deleted
+* Insights
+    - The preflight advisories were the user-visible bugs. QA found wording and duplication only
+    - `\s` matches newlines, so a repeated `(\n\s*)` group does not collapse more blank lines than `\n\s*\n`
+    - `bump-minor-pre-major` keeps `feat!:` on 0.7.0 at 0.8.0; `Release-As: 1.0.0` is what forces the major

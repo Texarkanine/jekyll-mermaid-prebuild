@@ -1,7 +1,7 @@
 # Active Context
 
 ## Current Task: Inline SVG Support and v1.0.0 Config and Class Schema
-**Phase:** QA - COMPLETE (PASS)
+**Phase:** REFLECT - COMPLETE
 
 ## What Was Done
 - Implemented all 8 plan units: `Configuration` `output` block, `mmdc -I`, scoped post-processed CSS, `jmp-*` figure HTML, inline processor delivery with `svg_id=jmp` in the cache digest, hooks startup logs plus an inline lifecycle spec, README for the v1.0.0 interface, and `memory-bank/active/release-notes-v1.0.0.md`.
@@ -19,5 +19,9 @@
 - The creative doc's `mermaid-*` names were already superseded by the plan's `jmp-*` names. Build followed the plan.
 - The rejected file/inline strategy classes were not added.
 
+## Reflection
+- Wrote `memory-bank/active/reflection/reflection-58-inline-svg-v1.md`. QA passed with advisories only. Preflight had already named the issues that would have been user-visible.
+- `productContext.md` success criterion now says static SVG, linked or inline. The file-mode click benefit is limited to file mode.
+
 ## Next Step
-- `/niko-reflect`.
+- `/niko-archive`. Before `active/` is deleted, copy `memory-bank/active/release-notes-v1.0.0.md` into the archive entry and the release PR body.
