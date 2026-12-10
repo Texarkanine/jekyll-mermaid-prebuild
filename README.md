@@ -96,38 +96,6 @@ The sections below cover the non-obvious options.
 | `file` (default) | Linked `<img>` inside `<figure class="jmp-diagram">` | Yes, under `output.dir` | Smaller HTML pages, browser caching across pages, clickable full-size SVGs |
 | `inline` | `<svg>` embedded inside `<figure class="jmp-diagram">` | None | Styling diagrams with site CSS, selectable text, clickable Mermaid links, zero extra requests |
 
-#### Styling Diagrams with CSS
-
-Every diagram is wrapped in `<figure class="jmp-diagram">`. In `file` mode, that figure contains a linked image:
-
-```html
-<figure class="jmp-diagram">
-  <a href="/assets/svg/abc12345.svg">
-    <img src="/assets/svg/abc12345.svg" alt="Mermaid Diagram">
-  </a>
-</figure>
-```
-
-In `auto` color-scheme mode, light and dark variants live inside `.jmp-diagram__light` and `.jmp-diagram__dark`.
-
-To theme a single inline SVG with your site's own CSS, use `output.mode: inline` with `prefers-color-scheme.mode: light` and `transparent` as the light background:
-
-```yaml
-mermaid_prebuild:
-  output:
-    mode: inline
-  prefers-color-scheme:
-    mode: light
-    background-color:
-      light: transparent
-```
-
-Then style `figure.jmp-diagram` and its descendant SVG elements in your stylesheet.
-
-#### Inline Mode with `auto`
-
-Combining `output.mode: inline` with `prefers-color-scheme.mode: auto` embeds both the light SVG and the dark SVG in the page and switches between them with `@media (prefers-color-scheme: dark)`. This requires no custom CSS, at the cost of roughly double the inline SVG markup per diagram.
-
 #### Inline Caveats
 
 - **Multi-document pages:** Inline SVG IDs are deduplicated within each document, not across documents. If a layout prints multiple full posts on one HTML page and two posts contain byte-identical diagrams, those two SVGs will share an `id`.
@@ -141,7 +109,7 @@ Combining `output.mode: inline` with `prefers-color-scheme.mode: auto` embeds bo
 |--------|----------|
 | `light` (default) | Renders one SVG with Mermaid's default light theme. |
 | `dark` | Renders one SVG with Mermaid's dark theme. |
-| `auto` | Renders both light and dark SVGs and shows the one matching the visitor's `prefers-color-scheme`. Uncached diagrams run `mmdc` twice. |
+| `auto` | Renders both light and dark SVGs and shows the one matching the visitor's `prefers-color-scheme`. Uncached diagrams run `mmdc` twice, and `inline` mode embeds both SVGs in the page. |
 
 Use `prefers-color-scheme.background-color.light` (default `white`) and `dark` (default `black`) to override each variant's background. Any standard CSS color value works, including hex (`"#090909"`), `rgb(...)`, `rgba(0, 0, 0, 0)`, and `transparent`.
 
@@ -174,6 +142,100 @@ mermaid_prebuild:
     emoji_width_compensation:
       flowchart: true
 ```
+
+## Styling Diagrams with CSS
+
+Every diagram is wrapped in `<figure class="jmp-diagram">` regardless of configuration. Put outer layout, spacing, border, and alignment rules on `figure.jmp-diagram`:
+
+```css
+figure.jmp-diagram {
+  margin: 1.5rem 0;
+  text-align: center;
+}
+```
+
+The elements inside `<figure class="jmp-diagram">` depend on your `output.mode` and `prefers-color-scheme.mode`. See the section below that matches your `_config.yml`.
+
+### File Mode with Light or Dark
+
+With `output.mode: file` and `prefers-color-scheme.mode: light` or `dark` — the default setup — each figure contains a linked `<img>`:
+
+```html
+<figure class="jmp-diagram">
+  <a href="/assets/svg/abc12345.svg"><img src="/assets/svg/abc12345.svg" alt="Mermaid Diagram"></a>
+</figure>
+```
+
+- Target `figure.jmp-diagram img` for image sizing (such as `max-width: 100%` and `height: auto`) and `figure.jmp-diagram a` for link styles.
+- Because the browser loads the SVG through `<img>`, page CSS cannot style shapes or text inside the diagram. Set diagram colors with `prefers-color-scheme` in `_config.yml`, or switch to `output.mode: inline` to style internal SVG elements.
+
+### File Mode with Auto
+
+With `output.mode: file` and `prefers-color-scheme.mode: auto`, the figure contains two linked images — `<a class="jmp-diagram__light">` and `<a class="jmp-diagram__dark">` — plus a `<style>` block that toggles them with `@media (prefers-color-scheme: dark)`:
+
+```html
+<figure class="jmp-diagram">
+  <style>
+    .jmp-diagram__light { display: inline; }
+    .jmp-diagram__dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      .jmp-diagram__light { display: none; }
+      .jmp-diagram__dark { display: inline; }
+    }
+  </style>
+  <a class="jmp-diagram__light" href="/assets/svg/abc12345.svg"><img src="/assets/svg/abc12345.svg" alt="Mermaid Diagram"></a>
+  <a class="jmp-diagram__dark" href="/assets/svg/abc12345-dark.svg"><img src="/assets/svg/abc12345-dark.svg" alt="Mermaid Diagram"></a>
+</figure>
+```
+
+- Target `figure.jmp-diagram img` for sizing rules shared by both variants, or `.jmp-diagram__light img` and `.jmp-diagram__dark img` for variant-specific styles.
+- Avoid setting `display` on `.jmp-diagram__light` or `.jmp-diagram__dark` unconditionally, or both links will render at once.
+
+### Inline Mode with Light or Dark
+
+With `output.mode: inline` and `prefers-color-scheme.mode: light` or `dark`, the `<svg>` is a direct child of `<figure class="jmp-diagram">`:
+
+```html
+<figure class="jmp-diagram">
+  <svg id="jmp-abc12345" ...>...</svg>
+</figure>
+```
+
+- Target `figure.jmp-diagram > svg` for diagram sizing and descendant SVG selectors (such as `.node rect`, `.edgePath path`, or `text`) for colors and typography.
+- To theme a single inline SVG entirely with your site's CSS — including custom light/dark themes or CSS variables — render one light diagram with a transparent background:
+
+  ```yaml
+  mermaid_prebuild:
+    output:
+      mode: inline
+    prefers-color-scheme:
+      mode: light
+      background-color:
+        light: transparent
+  ```
+
+### Inline Mode with Auto
+
+With `output.mode: inline` and `prefers-color-scheme.mode: auto`, the light and dark `<svg>` elements sit inside `<div class="jmp-diagram__light">` and `<div class="jmp-diagram__dark">`, toggled by `@media (prefers-color-scheme: dark)`:
+
+```html
+<figure class="jmp-diagram">
+  <style>
+    .jmp-diagram__light { display: block; }
+    .jmp-diagram__dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      .jmp-diagram__light { display: none; }
+      .jmp-diagram__dark { display: block; }
+    }
+  </style>
+  <div class="jmp-diagram__light"><svg id="jmp-abc12345" ...>...</svg></div>
+  <div class="jmp-diagram__dark"><svg id="jmp-abc12345-dark" ...>...</svg></div>
+</figure>
+```
+
+- This switches between Mermaid's light and dark themes automatically without custom CSS, at the cost of roughly double the inline SVG markup per diagram.
+- Target `figure.jmp-diagram svg` for rules shared across both themes, or scope overrides to `.jmp-diagram__light svg` and `.jmp-diagram__dark svg`.
+- Avoid overriding `display` on `.jmp-diagram__light` or `.jmp-diagram__dark` unconditionally so the inactive variant stays hidden.
 
 ## Caching
 
