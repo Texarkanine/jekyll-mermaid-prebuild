@@ -13,4 +13,4 @@
 - Reconciled persistent files: `productContext.md`, `systemPatterns.md`, and `techContext.md` all skipped (no facts invalidated and no new system-level contracts).
 
 ## Next Step
-- Push `feat/inline-svg` so PR #71's diff matches its updated description, then wait for operator to run `/niko-archive` (remembering to copy `memory-bank/active/release-notes-v1.0.0.md` before archive deletes `memory-bank/active/`, and to update or drop PR #71's branch link to that draft file before merge).
+- Pause for the original requester on fork PR #58 (guilhermesimoes) to comment on draft PR #71. Do not mark #71 ready and do not archive until those comments are in or the operator says to proceed without them. Archive must copy `memory-bank/active/release-notes-v1.0.0.md` out of `memory-bank/active/` first, and PR #71's links to that file must be moved or dropped before merge.
