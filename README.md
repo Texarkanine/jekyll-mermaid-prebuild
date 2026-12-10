@@ -3,35 +3,39 @@
 [![Gem Version](https://badge.fury.io/rb/jekyll-mermaid-prebuild.svg)](https://rubygems.org/gems/jekyll-mermaid-prebuild)
 [![code coverage](https://codecov.io/gh/Texarkanine/jekyll-mermaid-prebuild/graph/badge.svg)](https://codecov.io/gh/Texarkanine/jekyll-mermaid-prebuild)
 
-Pre-render [Mermaid](https://mermaid.js.org/) diagrams to SVG at Jekyll build time, eliminating the need for client-side JavaScript.
-
-## Why?
-
-The mermaid.js library is **~2MB** minified. This plugin renders your diagrams to static SVG during the Jekyll build, so your visitors don't need to download and execute any JavaScript.
+Pre-render [Mermaid](https://mermaid.js.org/) diagrams to static SVG during `jekyll build`. Visitors get crisp diagrams without downloading the ~2 MB `mermaid.js` client library.
 
 ## Features
 
-- Converts mermaid code blocks to SVG at build time, as linked files or inline markup
-- Supports both backtick (`` ``` ``) and tilde (`~~~`) fenced code blocks
-- Intelligent caching - only regenerates changed diagrams
-- Clickable diagrams in file mode - link to the full-size SVG
-- File or inline output, with light, dark, or automatic color schemes
+- Converts top-level Mermaid code blocks (`` ``` `` or `~~~`) to SVG at build time and leaves nested documentation examples as literal code
+- Delivers diagrams as linked SVG files (`file` mode) or embedded `<svg>` markup (`inline` mode)
+- Supports `light`, `dark`, and automatic `prefers-color-scheme` switching
+- Caches rendered SVGs by content and configuration so unchanged diagrams skip `mmdc`
+- Fixes cross-browser `<foreignObject>` centering, clipping, and emoji-width bugs
 
-## Requirements
+## Prerequisites
 
-- Ruby >= 3.1.0
-- Jekyll >= 4.0
-- [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) (`mmdc`)
+- Ruby 3.1 or newer
+- Jekyll 4.0 or newer
+- [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) (`mmdc`) on `PATH`
 
-### Installing mermaid-cli
+### Install `mermaid-cli`
+
+Install the CLI globally with npm:
 
 ```bash
 npm install -g @mermaid-js/mermaid-cli
 ```
 
-### Puppeteer Dependencies (Linux/WSL)
+Confirm that `mmdc` runs:
 
-The mermaid CLI uses Puppeteer (headless Chrome). On Debian/Ubuntu/WSL, install the required libraries:
+```bash
+mmdc --version
+```
+
+### Linux and WSL System Libraries
+
+`mmdc` runs headless Chromium through Puppeteer. On Debian, Ubuntu, or WSL, install these shared libraries:
 
 ```bash
 sudo apt-get update
@@ -43,23 +47,25 @@ sudo apt-get install -y libgbm1 libasound2 libatk1.0-0 \
 
 ## Installation
 
-Add to your `Gemfile`:
+1. Add `jekyll-mermaid-prebuild` to the `:jekyll_plugins` group in your `Gemfile`:
 
-```ruby
-group :jekyll_plugins do
-  gem "jekyll-mermaid-prebuild"
-end
-```
+   ```ruby
+   group :jekyll_plugins do
+     gem "jekyll-mermaid-prebuild"
+   end
+   ```
 
-Run:
+2. Install the gem:
 
-```bash
-bundle install
-```
+   ```bash
+   bundle install
+   ```
+
+3. Build your site as usual (`bundle exec jekyll build`).
 
 ## Usage
 
-Write mermaid diagrams in your markdown using fenced code blocks:
+Write standard Mermaid fenced code blocks in your Markdown:
 
 ~~~markdown
 ```mermaid
@@ -70,11 +76,7 @@ flowchart LR
 ```
 ~~~
 
-The plugin converts these to SVG at build time.
-
-### Output
-
-The mermaid code block is replaced with:
+By default, the plugin writes each rendered SVG to `assets/svg/` and replaces the code block with a linked figure:
 
 ```html
 <figure class="jmp-diagram">
@@ -84,13 +86,44 @@ The mermaid code block is replaced with:
 </figure>
 ```
 
-The image is wrapped in a link to itself, allowing users to click for a full-size view of complex diagrams. With `prefers-color-scheme.mode: auto`, the figure also contains `.jmp-diagram__light` and `.jmp-diagram__dark`.
+Clicking the image opens the full-size SVG. Mermaid blocks nested inside outer fences (such as Markdown examples in documentation) stay untouched.
 
-### Output mode
+## Configuration
 
-`output.mode` chooses how the SVG reaches the page. It is separate from `prefers-color-scheme`.
+Add a `mermaid_prebuild` block to `_config.yml`. Every setting has a default, so include only the keys you want to change:
 
-`file` (the default) writes each SVG under `output.dir` and uses the linked image above. `inline` embeds the SVG markup in `<figure class="jmp-diagram">` and does not copy SVG files into the built site. `auto` adds `.jmp-diagram__light` and `.jmp-diagram__dark`. File mode puts a link in each; inline mode embeds an SVG in each. A small stylesheet shows the one that matches the visitor's color scheme. Inline `auto` puts about twice as much diagram markup in the page. Use it when you want light and dark diagrams without writing CSS. Use inline `light` with a transparent background when you want the site's CSS to theme one SVG:
+```yaml
+mermaid_prebuild:
+  enabled: true                  # true (default) | false
+  output:
+    mode: file                   # file (default) | inline
+    dir: assets/svg              # default: assets/svg; used only when mode is file
+  prefers-color-scheme:
+    mode: light                  # light (default) | dark | auto
+    background-color:
+      light: white               # default: white; use transparent to inherit page background
+      dark: black                # default: black
+  postprocessing:
+    text_centering: true         # default: true; centers text inside <foreignObject>
+    overflow_protection: true    # default: true; prevents <foreignObject> label clipping
+    edge_label_padding: 0        # default: 0 (off); extra SVG user units on edge labels (try 4-8)
+    emoji_width_compensation: {} # default: {}; e.g. { flowchart: true } for Linux/WSL builds
+```
+
+The sections below explain the non-obvious options and tradeoffs.
+
+### Output Mode
+
+`output.mode` controls how rendered SVGs reach the page. It is independent of `prefers-color-scheme`.
+
+| Mode | HTML output | Files copied to `_site` | Best for |
+|------|-------------|-------------------------|----------|
+| `file` (default) | `<figure class="jmp-diagram">` with `<a href><img src>` | Yes, under `output.dir` | Smaller HTML pages, browser caching across pages, clickable full-size SVGs |
+| `inline` | `<figure class="jmp-diagram">` containing `<svg>` directly | None | Styling diagrams with site CSS, selectable text, clickable Mermaid links, zero extra requests |
+
+#### Styling Inline SVGs with Site CSS
+
+To style a single SVG with your site's own CSS, use `output.mode: inline` with `prefers-color-scheme.mode: light` and a `transparent` background:
 
 ```yaml
 mermaid_prebuild:
@@ -102,121 +135,80 @@ mermaid_prebuild:
       light: transparent
 ```
 
-Then style `figure.jmp-diagram`. Inline SVG is the diagram source placed in the page DOM, the same as other HTML you author.
+Target `figure.jmp-diagram` and its descendant SVG elements in your stylesheet. Setting `transparent` clears the inline `background-color: white` style that `mmdc` puts on every root `<svg>`, so your page background shows through without `!important`.
 
-`output` must be a mapping. A non-mapping value, or an unknown `mode`, falls back to `file` and logs a warning. `output.dir` set together with `mode: inline` logs a warning and is not used.
+#### Inline Mode with `auto`
 
-## Configuration
+Combining `output.mode: inline` with `prefers-color-scheme.mode: auto` embeds both the light SVG and the dark SVG inside `<figure class="jmp-diagram">`, wrapped in `.jmp-diagram__light` and `.jmp-diagram__dark` containers toggled by `@media (prefers-color-scheme: dark)`.
 
-Add to your `_config.yml`:
+This works with zero custom CSS, at the cost of roughly double the inline SVG markup per diagram. If you prefer smaller HTML and are willing to theme diagrams with CSS, use the single-SVG setup above instead.
 
-```yaml
-mermaid_prebuild:
-  enabled: true          # default: true
-  output:
-    mode: file           # file (default) | inline — see [Output mode](#output-mode)
-    dir: assets/svg      # default: assets/svg; used when mode is file
-  prefers-color-scheme:
-    mode: light          # light (default) | dark | auto — see [Color scheme](#color-scheme-mermaid-theme)
-    # Optional: override mmdc’s root SVG background (defaults: light=white, dark=black)
-    # background-color:
-    #   light: white
-    #   dark: black
-  postprocessing:
-    text_centering: true         # default: true
-    overflow_protection: true    # default: true
-    edge_label_padding: 0        # default: 0 (off); try 4-8 if needed
-    emoji_width_compensation:    # optional, see below
-      flowchart: true
-```
+#### Scoped IDs and DOM Trust
 
-### Options
+The plugin renders every SVG with `mmdc -I jmp-<digest>`, scoping all Mermaid styles and `url(#...)` definitions to that diagram so multiple inline diagrams on one page do not interfere with each other. If the same diagram appears more than once in a single document in `inline` mode, later copies get numbered suffixes (`jmp-<digest>-2`, `jmp-<digest>-3`, and so on) so their `jmp-` IDs stay unique within that document.
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `enabled` | `true` | Enable/disable the plugin |
-| `output` | `mode: file`, `dir: assets/svg` | **Hash.** `mode` is `file` or `inline`. `dir` is the site directory for SVG files and applies when `mode` is `file`. See [Output mode](#output-mode). |
-| `prefers-color-scheme` | see below | **Hash** with `mode` (`light` / `dark` / `auto`) and optional `background-color` for chart backgrounds. See [Color scheme](#color-scheme-mermaid-theme). |
+If a site layout renders multiple full documents onto one HTML page (such as an archive page with full post bodies), identical diagrams from two different documents are not deduplicated against each other. Note also that `inline` mode places rendered SVG markup directly in the page DOM, with the same trust model as any other HTML you author.
 
-#### `postprocessing` group
+#### Output Config Validation
 
-All cross-browser rendering fixes live under the `postprocessing:` key. Each can be toggled independently.
+`output` must be a YAML mapping. A non-mapping value or an unknown `mode` logs a warning and falls back to `file`. Setting `output.dir` alongside `output.mode: inline` logs a warning and ignores `dir`.
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `text_centering` | `true` | Inject CSS to center `<foreignObject>` label text. Set `false` to disable. See [Cross-browser text rendering fixes](#cross-browser-text-rendering-fixes). |
-| `overflow_protection` | `true` | Inject `overflow: visible` on `<foreignObject>` elements to prevent clipping. Set `false` to disable. See [Cross-browser text rendering fixes](#cross-browser-text-rendering-fixes). |
-| `edge_label_padding` | `0` | Extra SVG user units added to edge-label `<foreignObject>` widths after mmdc (off when `0`, `false`, or omitted). Applies to all diagram types. See [Cross-browser text rendering fixes](#cross-browser-text-rendering-fixes). |
-| `emoji_width_compensation` | `{}` | Map of diagram types to booleans; see [Emoji width compensation](#emoji-width-compensation) below. |
+### Color Scheme
 
-### Color scheme (Mermaid theme)
-
-Under `mermaid_prebuild`, the **`prefers-color-scheme`** key (hyphenated, like the CSS media feature) must be a **YAML mapping**. Use `mode` for the Mermaid theme / HTML behavior. Optionally nest **`background-color`** (same spelling as in CSS) with `light` / `dark` slots for each chart variant’s root SVG fill (mmdc always emits `background-color: white` on the root `<svg>`; the plugin rewrites that per file).
-
-```yaml
-mermaid_prebuild:
-  prefers-color-scheme:
-    mode: auto
-    background-color:
-      light: white         # default if omitted
-      dark: black          # default if omitted
-```
+`prefers-color-scheme` controls the Mermaid theme (`default` or `dark`) and each SVG's root background. It must be a YAML mapping.
 
 | `mode` | Behavior |
 |--------|----------|
-| `light` | One SVG per diagram using Mermaid’s default (light) theme. |
-| `dark` | One SVG per diagram using mmdc’s dark theme (`mmdc -t dark`). |
-| `auto` | Two SVGs per diagram: `{digest}.svg` (light) and `{digest}-dark.svg` (dark). The figure uses `.jmp-diagram__light` and `.jmp-diagram__dark` with a small stylesheet so only the variant matching the visitor’s `prefers-color-scheme` is shown. File mode links to the two files. Inline mode embeds both SVGs. **Build cost:** each diagram runs `mmdc` twice until both files are cached. |
+| `light` (default) | Renders one SVG with Mermaid's default light theme. |
+| `dark` | Renders one SVG with Mermaid's dark theme (`mmdc -t dark`). |
+| `auto` | Renders both `{digest}.svg` (light) and `{digest}-dark.svg` (dark), wrapped in `.jmp-diagram__light` and `.jmp-diagram__dark` with an inline `@media (prefers-color-scheme: dark)` toggle. Each uncached diagram runs `mmdc` twice. |
 
-**Chart backgrounds:** Values are injected verbatim into the root `<svg style="...">` as the CSS token after `background-color:` (for example `white`, `black`, `#fff0aa`, `rgb(0,0,0)`, `transparent`). They are validated conservatively: values containing quotes, angle brackets, backticks, semicolons, backslashes, or control characters are rejected and the default for that slot is used, with a warning. Keep values short (max 256 characters). **Do not** put raw double quotes or HTML in these strings.
+#### Chart Backgrounds
 
-**Transparency:** The standard CSS keyword **`transparent`** is supported and is the usual choice when you want that variant’s chart to show the page behind it (for example `dark: transparent` on a dark-themed site). Fully transparent RGBA such as `rgba(0, 0, 0, 0)` is also valid if you prefer explicit alpha.
+`mmdc` always writes `background-color: white` on the root `<svg style="...">`, even in dark mode. The plugin rewrites that property using `prefers-color-scheme.background-color.light` (default `white`) and `prefers-color-scheme.background-color.dark` (default `black`).
 
-If `prefers-color-scheme` is not a hash (for example a bare string), the plugin uses `mode: light` and default backgrounds and logs a warning. Unknown `mode` values fall back to `light` with a warning. Omitting `mode` is treated as `light`.
+Any valid CSS color token works, including hex values (`"#090909"`), `rgb(...)`, `rgba(0, 0, 0, 0)`, and `transparent`. Values are validated conservatively: strings longer than 256 characters or containing quotes, angle brackets, backticks, semicolons, backslashes, or control characters are rejected with a warning and fall back to the slot default.
 
-### Cross-browser text rendering fixes
+#### Color Scheme Config Validation
 
-When mmdc renders a diagram, headless Chromium measures text with `getBoundingClientRect()` and sets each `<foreignObject>` to exactly that width. If the viewing browser (different OS, different fonts) renders the same text at a different width, labels can clip or shift. The plugin can apply some fixes to every generated SVG (all configurable under `postprocessing:`):
+If `prefers-color-scheme` is not a YAML mapping, the plugin logs a warning and uses `mode: light` with default backgrounds. An unknown `mode` logs a warning and falls back to `light`.
 
-1. **Text centering** (`text_centering: true`, default on): Mermaid's CSS sets `text-align: center` on SVG `<g>` elements, but that has no effect on HTML inside `<foreignObject>`. The plugin injects a CSS rule scoped to that SVG (`#jmp-<id> foreignObject > div { display: block !important; text-align: center }`) so that label text centers within its container regardless of font metric differences. This is idempotent - if upstream Mermaid fixes this, the rule becomes redundant but harmless.
+### Text Rendering Fixes
 
-2. **Overflow protection** (`overflow_protection: true`, default on): SVG `<foreignObject>` elements default to `overflow: hidden`, which silently clips any text that renders wider than the container. Since different build environments can produce foreignObject widths that differ by 7–22% (ish) for identical Mermaid source, the plugin injects `#jmp-<id> foreignObject { overflow: visible }` so that labels are never truncated regardless of the magnitude of measurement mismatch, and the rule does not apply to the rest of the page. This covers both node and edge labels across all diagram types. This *could* result in labels extending beyond the bounds of their container if there was no natural padding; most cases have a few pixels of padding to spare and so this will just seamlessly fix things.
+When `mmdc` renders a diagram, headless Chromium measures labels with `getBoundingClientRect()` and fixes each `<foreignObject>` to that width. Because visitors' browsers use different fonts and OS text shaping, labels can shift or clip by 7–22%. The options under `postprocessing:` guard against this.
 
-3. **Edge label padding** (opt-in via `edge_label_padding`): A fixed-pixel widening of **edge** label `<foreignObject>` elements across all diagram types. Edge labels have their own background rectangles, so `overflow: visible` alone can cause text to spill outside the background. Padding widens the container so the background matches the visible text.
+#### Text Centering
 
-   - **When to enable:** If your CI builds produce narrower edge labels than the viewing browser expects. Complements `overflow_protection` for edge labels specifically.
-   - **Starting value:** Try `4`-`8` (SVG user units); increase only if needed.
-   - **Caching:** The cache key includes this padding, so changing the value invalidates all cached SVGs.
+Enabled by default (`text_centering: true`). Mermaid sets `text-align: center` on SVG `<g>` elements, which does not center HTML inside `<foreignObject>`. The plugin injects a scoped rule (`#jmp-<id> foreignObject > div { display: block !important; text-align: center }`) inside each SVG's `<style>` block so labels stay centered across fonts. The rule is idempotent and scoped to that SVG only.
 
-### Emoji width compensation
+#### Overflow Protection
 
-Headless Chromium (used by mermaid-cli/mmdc) [undermeasures emoji glyph widths](https://stackoverflow.com/q/42016125) on non-Mac platforms. That can make node labels containing emoji clip in the generated SVG. This option tells the plugin to **append invisible `&nbsp;` padding** to emoji-containing node labels *before* passing the source to mmdc, so Puppeteer allocates correct widths.
+Enabled by default (`overflow_protection: true`). SVG `<foreignObject>` defaults to `overflow: hidden`, which silently truncates labels that measure wider in the viewing browser than in headless Chromium. The plugin injects `#jmp-<id> foreignObject { overflow: visible }` so node and edge labels are not clipped while leaving the rest of the page unaffected.
 
-This is a **monkeypatch** for an upstream headless Chromium bug, not a general-purpose fix. It works within specific constraints; if upstream Chromium or Mermaid fix the emoji width measurement, disable this feature.
+#### Edge Label Padding
 
-- **When to enable:** Only if you see emoji text clipping in mmdc-rendered SVGs on your build platform (typically Linux/Windows).
-- **When not to enable:** Mac build environments (emoji measure correctly there), or if upstream Chromium/mermaid fixes the issue - extra padding would then over-widen nodes.
-- **Why it's in the plugin:** Adding `&nbsp;` manually in your Mermaid source would break GitHub preview, IDE preview, mermaid.live, and client-side mermaid.js, because those contexts don't have the headless-Chrome bug. The plugin injects padding only for the mmdc path, so your source stays clean everywhere.
+Off by default (`edge_label_padding: 0`). Edge labels have opaque background boxes, so `overflow: visible` alone lets wider text spill past the background edge. Setting a positive number widens every edge-label `<foreignObject>` by that many SVG user units across all diagram types.
 
-#### Requirements for emoji compensation to work
+Enable this only if your builds produce edge labels whose text extends past their background box. Start with `4` to `8` and raise it only if needed.
 
-The plugin uses regex to find node labels in Mermaid source. This means your source must follow these conventions for compensation to apply:
+### Emoji Width Compensation
 
-1. **Use double-quoted labels** on nodes with emoji: `A["🔧 Code"]`, not `A[🔧 Code]`
-2. **Use `<br>` for line breaks** inside labels (variants `<br/>` and `<br />` also work)
-3. **Flowchart only** - `flowchart` and `graph` diagrams. Other diagram types are not supported for automatic compensation.
+Headless Chromium [undermeasures emoji glyph widths](https://stackoverflow.com/q/42016125) on Linux and Windows, which clips emoji node labels inside the generated SVG. When enabled for a diagram type, this option appends invisible `&nbsp;` padding to emoji-containing node labels before sending the source to `mmdc`.
 
-Labels that don't match these patterns pass through unmodified - the plugin won't break your diagrams, it just won't compensate them.
+This is a workaround for an upstream headless Chromium bug. Keeping the padding in the plugin avoids polluting your Markdown source with `&nbsp;`, which would show as visible trailing space in GitHub preview, IDE previews, and mermaid.live.
 
-#### Multi-line label behavior
+- **Enable** on Linux or Windows build environments when emoji node labels clip.
+- **Skip** on macOS builds (macOS measures emoji accurately, so extra padding over-widens nodes), or if upstream Chromium fixes emoji measurement.
 
-For labels with `<br>` line breaks, the plugin only pads the **longest line** (if it contains emoji). Shorter lines center naturally within the container sized by the longest line. If the longest line has no emoji, no padding is applied - Puppeteer measures non-emoji text correctly, so the container is already the right size.
+#### Supported Syntax
 
-#### Fallback: manual `&nbsp;`
+The compensator matches node labels in Mermaid source with regex, so it applies only when:
 
-If you have a label that falls outside the supported patterns (e.g. Mermaid markdown strings with backtick delimiters), you can manually add `&nbsp;` entities to the label in your Mermaid source. Note that manual `&nbsp;` will render as visible trailing space in non-mmdc contexts (GitHub preview, mermaid.live, etc.).
+1. The diagram is a `flowchart` or `graph`.
+2. Emoji node labels use double quotes: `A["🔧 Code"]`, not `A[🔧 Code]`.
+3. Multi-line labels use `<br>` (or `<br/>` / `<br />`) for line breaks.
 
-#### Example config
+Non-matching labels pass through unchanged. For multi-line labels, only the longest line is padded when it contains emoji; if the longest line has no emoji, the box is already wide enough and no padding is added. For unsupported syntax (such as Mermaid backtick markdown strings), add `&nbsp;` manually in the diagram source.
 
 ```yaml
 mermaid_prebuild:
@@ -227,14 +219,11 @@ mermaid_prebuild:
 
 ## Caching
 
-Generated SVGs are cached in `.jekyll-cache/jekyll-mermaid-prebuild/`. The cache key is based on the diagram content and all output-affecting postprocessing config, so:
+Rendered SVGs are cached in `.jekyll-cache/jekyll-mermaid-prebuild/`. Cache keys hash the diagram source (after emoji compensation) together with every option that changes SVG bytes: `prefers-color-scheme.mode`, `background-color`, `text_centering`, `overflow_protection`, `edge_label_padding`, and the `jmp-` SVG ID scheme.
 
-- Unchanged diagrams are served from cache (fast rebuilds)
-- Modified diagrams are automatically regenerated
-- Different diagrams with different content get different cache keys
-- Enabling or disabling emoji width compensation for a diagram type invalidates cache for that content (keys include compensated source when applicable)
-- Changing `edge_label_padding`, `text_centering`, `overflow_protection`, `prefers-color-scheme` mode, or chart background colors invalidates cache keys
-- The cache key includes the `jmp-` SVG id. File mode and inline mode share those cached files, so switching `output.mode` does not re-render a diagram
+- Unchanged diagrams are served from cache without calling `mmdc`.
+- Changing diagram source or any output-affecting option regenerates only the affected diagrams.
+- Distinct diagrams share the same cached SVG bytes between `file` and `inline` modes, so switching `output.mode` does not re-render them. Repeated byte-identical diagrams inside one document in `inline` mode cache separate `-2`, `-3`, … files for their unique IDs.
 
 To clear the cache:
 
@@ -244,52 +233,52 @@ rm -rf .jekyll-cache/jekyll-mermaid-prebuild/
 
 ## Troubleshooting
 
-### "mmdc not found"
+### `mmdc` Not Found
 
-Install the mermaid CLI:
+1. Install `@mermaid-js/mermaid-cli`:
 
-```bash
-npm install -g @mermaid-js/mermaid-cli
-```
+   ```bash
+   npm install -g @mermaid-js/mermaid-cli
+   ```
 
-Verify installation:
+2. Confirm `mmdc` is on `PATH`:
 
-```bash
-mmdc --version
-```
+   ```bash
+   mmdc --version
+   ```
 
-### "Puppeteer cannot launch headless Chrome"
+### Puppeteer Cannot Launch Headless Chrome
 
-Install the required system libraries (see [Puppeteer Dependencies](#puppeteer-dependencies-linuxwsl) above).
+Install the shared libraries listed under [Linux and WSL System Libraries](#linux-and-wsl-system-libraries).
 
-### Diagrams not converting
+### Diagrams Not Converting
 
-1. Check build output for `MermaidPrebuild:` messages
-2. Verify mmdc works: `mmdc -i test.mmd -o test.svg`
-3. Clear cache: `rm -rf .jekyll-cache/jekyll-mermaid-prebuild/`
+1. Check the Jekyll build output for `MermaidPrebuild:` warnings or errors.
+2. Run `mmdc -i test.mmd -o test.svg` directly to verify `mmdc` works outside Jekyll.
+3. Clear the cache with `rm -rf .jekyll-cache/jekyll-mermaid-prebuild/` and rebuild.
 
 ## Development
 
-### Setup
+1. Clone the repository and install dependencies:
 
-```bash
-git clone https://github.com/Texarkanine/jekyll-mermaid-prebuild.git
-cd jekyll-mermaid-prebuild
-bundle install
-```
+   ```bash
+   git clone https://github.com/Texarkanine/jekyll-mermaid-prebuild.git
+   cd jekyll-mermaid-prebuild
+   bundle install
+   ```
 
-### Testing
+2. Run the test suite:
 
-```bash
-bundle exec rspec
-```
+   ```bash
+   bundle exec rspec
+   ```
 
-### Code Quality
+3. Run the linter:
 
-```bash
-bundle exec rubocop
-```
+   ```bash
+   bundle exec rubocop
+   ```
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines and mutation-testing rules.

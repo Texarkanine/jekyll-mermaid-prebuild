@@ -48,7 +48,7 @@ Eliminate duplicate DOM `jmp-*` SVG IDs when byte-identical Mermaid diagrams rep
    - Implement private `render_stem(cache_key, seen_keys)` returning `cache_key` unless `@config.output_mode == :inline && seen_keys`, otherwise incrementing `occurrence = seen_keys.fetch(cache_key, 0) + 1`, storing `seen_keys[cache_key] = occurrence`, and returning `occurrence == 1 ? cache_key : "#{cache_key}-#{occurrence}"`.
    - Run `bundle exec rspec`, `bundle exec rubocop`, and `bundle exec mutant run -- 'JekyllMermaidPrebuild::Processor*'` (plus full `bundle exec mutant run`) until 100% green.
 
-### 2. Rewrite `README.md` as a scannable user guide and update `release-notes-v1.0.0.md` — prose/policy
+### 2. Rewrite `README.md` as a scannable user guide and update `release-notes-v1.0.0.md` — prose/policy ✅
 
 - Files: `README.md`, `memory-bank/active/release-notes-v1.0.0.md`
 - No tests: prose/policy artifact
