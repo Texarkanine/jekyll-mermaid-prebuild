@@ -190,3 +190,16 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
 * Insights
     - One `{% endraw %}` in a spec leaves `String#sub` alive. The spec uses two occurrences so `gsub` is the method that passes
 
+## 2026-12-16 - QA - COMPLETE (PASS)
+
+* Work completed
+    - Reviewed commit `01f401d` against the rework plan for KISS, DRY, YAGNI, completeness, regression, integrity, and documentation
+    - Re-ran the checks independently: RSpec (494 examples, 0 failures, 526/526 lines), RuboCop (26 files, 0 offenses), Mutant on `Generator*` (512/512 kills)
+    - Empirically verified on the project's Liquid 4.0.4 that the naive `{{ '{% endraw %}' }}` escape raises `Liquid::SyntaxError`, confirming the `{{ '{%' }} endraw %}` split is required
+    - Wrote `memory-bank/active/.qa-validation-status` (`PASS`) and recorded findings under `## QA Results` in `tasks.md`
+* Decisions made
+    - PASS: the implementation is acceptable as-is. Three advisories, none needing a Build rerun
+* Insights
+    - Liquid's tokenizer mis-parses `{%` inside `{{ }}`, so the endraw closer cannot ride in a single output tag; splitting it is minimal, not defensive bloat
+    - Liquid consumes the `{% raw %}` wrapper before Kramdown runs, so the post-Liquid bytes Kramdown sees are identical to the output already verified on the real site
+
