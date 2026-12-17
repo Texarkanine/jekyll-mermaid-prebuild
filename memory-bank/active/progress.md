@@ -203,3 +203,14 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - Liquid's tokenizer mis-parses `{%` inside `{{ }}`, so the endraw closer cannot ride in a single output tag; splitting it is minimal, not defensive bloat
     - Liquid consumes the `{% raw %}` wrapper before Kramdown runs, so the post-Liquid bytes Kramdown sees are identical to the output already verified on the real site
 
+## 2026-12-16 - REFLECT - COMPLETE
+
+* Work completed
+    - Reflected at Level 3, the highest cycle, over the operator's instruction. `/niko-reflect` on its own would have followed the Level 1 header and found no reflect phase
+    - Updated `memory-bank/active/reflection/reflection-58-inline-svg-v1.md` to cover the original build, the duplicate-id rework, and the PR #71 review
+    - Opened https://github.com/Texarkanine/.cursor-rules/issues/143 so reflect uses the same highest-cycle rule as archive
+* Decisions made
+    - The whole task stays Level 3 for reflect and archive. The Level 1 header is the last rework's classification, not the task's level
+* Insights
+    - Archive was taught that the header can lie. Reflect was not. A Level 1 rework of a Level 3 task currently skips reflect unless the operator names the higher level
+
