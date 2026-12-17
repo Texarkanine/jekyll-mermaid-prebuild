@@ -2,7 +2,7 @@
 
 Implement inline SVG support alongside a clean v1.0.0 `output:` configuration block (`mode: file | inline`, `dir: assets/svg`), plugin-namespaced CSS wrapper classes (`jmp-diagram`, `jmp-diagram__light`, `jmp-diagram__dark`) and SVG IDs (`jmp-<stem>`), scoped post-processed CSS, full `file | inline` × `light | dark | auto` matrix support, updated README, and a verified surgical config-migration script for v1.0.0 release notes.
 
-**Complexity:** Level 2
+**Complexity:** Level 1
 
 ## 2026-12-10 - CREATIVE & COMPLEXITY ANALYSIS - COMPLETE
 
@@ -168,4 +168,13 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - Dismiss unprefixed unreferenced ids (`actor0` and similar) and non-atomic cache writes.
 * Decisions made
     - Current complexity at rework entry is Level 2. Reclassify before build.
+
+## 2026-12-16 - COMPLEXITY ANALYSIS - COMPLETE
+
+* Work completed
+    - Classified the PR #71 review rework as Level 1
+* Decisions made
+    - The only behavior change is a bug fix in `Generator#build_inline_figure_html`. The release-note replacement and the `mmdc` 11.14.0 note are prose. The approach was already chosen, so this skips plan, creative, and preflight.
+* Insights
+    - A later `/niko` resume must read this Level 1 field, not the Level 2 rework this cycle started from.
 
