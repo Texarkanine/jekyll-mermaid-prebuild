@@ -58,3 +58,15 @@ An existing user upgrading from `0.7.x` to `1.0.0` runs a surgical, comment-pres
 2. **README user-guide polish**: Replace dense wall-of-text paragraphs (such as lines 89–93 under `Output mode`) with clear, scannable prose modeled on `../SumMem`, `../ai-rizz`, and `../stockroom`. Because this repo has no ProperDocs site yet, keep all usage documentation in `README.md` without letting it bloat: put a complete, commented configuration block up front in the Configuration section for quick reference, then detail only non-obvious topics. Use proper Markdown sections instead of numbered prose lists (e.g. under cross-browser text rendering fixes), follow `markdown-style.mdc`, apply `/style-iso-24495` for general README prose, `/style-asd-ste100` for step-by-step instructions, and `/architecture-docs` principles where appropriate.
 3. **Real-site visual verification & PR #71 body revision**: Temporarily test this checkout against `../devblog` (focusing on `the-load-bearing-pipeline-was-human` and `all-it-took-was-broken-firmware`), verify all `output.mode` (`file`, `inline`) × `prefers-color-scheme.mode` (`light`, `dark`, `auto`) combinations in headless Chromium under light and dark color-scheme preferences with screenshots, restore `../devblog` cleanly, and revise PR #71's body to include that proof.
 
+## Rework
+
+PR #71 review, accepted 2026-12-16.
+
+### Feedback & Goals
+
+1. **Drop the config migration script.** Remove the Ruby script from `memory-bank/active/release-notes-v1.0.0.md`. Replace that section with at most two sentences and a before/after: `mermaid_prebuild.output_dir` becomes `output.dir`. Say that a config which never set `output_dir` needs no edit. This dismisses the folded-scalar rewrite and the in-place overwrite findings.
+2. **Keep inline SVG labels out of Liquid.** Wrap the figure from `Generator#build_inline_figure_html` in `{% raw %}...{% endraw %}`, for the single SVG and for the light/dark pair. If the SVG contains the literal `{% endraw %}`, split that occurrence so it cannot close the wrapper. Leave cached SVG bytes and file-mode HTML unchanged.
+3. **Recommend `mmdc` 11.14.0 or newer.** In the user-facing docs, state that older Mermaid leaves sequence, journey, and timeline marker ids (`arrowhead`, `filled-head`, `crosshead`) unprefixed, so inline `auto` or two of those diagrams on one page can attach arrows to the other copy. Qualify the absolute claim in `docs/architecture/svg-rendering-and-postprocessing.md`. No runtime version check, and no descendant-id rewriter.
+
+Dismissed, and not part of this rework: unprefixed unreferenced ids such as `actor0`, and non-atomic cache writes.
+

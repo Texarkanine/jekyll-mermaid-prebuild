@@ -158,3 +158,14 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
     - `if count` in `render_stem` avoided an equivalent Mutant survivor (`<= 1`) caught early by Preflight
     - Real-site Chromium checks must scroll lazy-loaded images (`jekyll-loading-lazy`) into view before checking image dimensions
 
+## 2026-12-16 - REWORK INITIATED (from Level 2)
+
+* Operator feedback
+    - Accepted the PR #71 review dispositions from this session.
+    - Delete the `_config.yml` migration script. Replace it with a two-sentence before/after of `output_dir` → `output.dir`.
+    - Wrap inline figures in `{% raw %}...{% endraw %}`, and split a literal `{% endraw %}` inside the SVG. Leave cached SVG bytes and file mode unchanged.
+    - Document a recommended minimum of `mmdc` 11.14.0, and qualify the architecture doc's claim about unprefixed `url(#...)` targets. No runtime check and no id rewriter.
+    - Dismiss unprefixed unreferenced ids (`actor0` and similar) and non-atomic cache writes.
+* Decisions made
+    - Current complexity at rework entry is Level 2. Reclassify before build.
+
