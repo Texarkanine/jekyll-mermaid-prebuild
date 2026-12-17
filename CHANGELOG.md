@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.0](https://github.com/Texarkanine/jekyll-mermaid-prebuild/compare/v0.7.0...v1.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* embed SVGs inline and replace output_dir with output ([#71](https://github.com/Texarkanine/jekyll-mermaid-prebuild/issues/71))
+
+### Features
+
+* embed SVGs inline and replace output_dir with output ([#71](https://github.com/Texarkanine/jekyll-mermaid-prebuild/issues/71)) ([3de6130](https://github.com/Texarkanine/jekyll-mermaid-prebuild/commit/3de6130d715f053b01172a996728762e814357b1))
+
+
+### Bug Fixes
+
+* **ci:** let the lockfile job commit inside the Ruby image ([#66](https://github.com/Texarkanine/jekyll-mermaid-prebuild/issues/66)) ([01c836c](https://github.com/Texarkanine/jekyll-mermaid-prebuild/commit/01c836c0be97c10f711f9fbd20af484846b01d58))
+
 ## [0.7.0](https://github.com/Texarkanine/jekyll-mermaid-prebuild/compare/v0.6.0...v0.7.0) (2026-08-13)
 
 
