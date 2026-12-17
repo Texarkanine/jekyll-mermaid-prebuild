@@ -643,5 +643,41 @@ RSpec.describe JekyllMermaidPrebuild::Generator do
       expect(figure).not_to match(/\n\s*\n/)
       expect(figure).to include("jmp-a-dark")
     end
+
+    it "keeps liquid syntax in a single inline svg literal" do
+      svg = '<svg id="jmp-abc"><text>${{ github.sha }}</text></svg>'
+      rendered = Liquid::Template.parse(generator.build_inline_figure_html(svg)).render(
+        "github" => { "sha" => "abc123" }
+      )
+
+      expect(rendered).to include("${{ github.sha }}")
+      expect(rendered).not_to include("$abc123")
+      expect(rendered).not_to include("{% raw %}")
+    end
+
+    it "keeps liquid syntax in both inline variants literal" do
+      light = '<svg id="jmp-abc"><text>{{ site.title }}</text></svg>'
+      dark = '<svg id="jmp-abc-dark"><text>{% include nav.html %}</text></svg>'
+      rendered = Liquid::Template.parse(
+        generator.build_inline_figure_html(light, dark_svg_markup: dark)
+      ).render("site" => { "title" => "Demo" })
+
+      expect(rendered).to include("{{ site.title }}")
+      expect(rendered).to include("{% include nav.html %}")
+      expect(rendered).not_to include("Demo")
+      expect(rendered).not_to include("{% raw %}")
+    end
+
+    it "keeps a literal endraw tag in the svg from ending the raw block" do
+      svg = '<svg id="jmp-abc"><text>{% endraw %}</text><text>{% endraw %} {{ site.title }}</text></svg>'
+      rendered = Liquid::Template.parse(generator.build_inline_figure_html(svg)).render(
+        "site" => { "title" => "Demo" }
+      )
+
+      expect(rendered.scan("{% endraw %}").size).to eq(2)
+      expect(rendered).to include("{{ site.title }}")
+      expect(rendered).not_to include("Demo")
+      expect(rendered).not_to include("{% raw %}")
+    end
   end
 end

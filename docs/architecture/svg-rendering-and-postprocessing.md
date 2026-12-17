@@ -15,7 +15,7 @@ To prevent collisions, `Generator` renders every SVG with `mmdc -I jmp-<stem>`:
 
 Occurrence counting is scoped to a single `Processor#process_content` call (one document or page). If a site layout renders multiple full documents onto one HTML page (for example, an archive page showing full post bodies), identical diagrams from two different documents are not deduplicated against each other.
 
-Upstream Mermaid still emits some unprefixed internal element IDs (such as `actor0`, `Bob`, or `L_A_B_0`) even when `-I` is passed. None of Mermaid's `url(#...)` references or CSS selectors target those unprefixed IDs.
+Upstream Mermaid still emits some unprefixed internal element IDs (such as `actor0`, `Bob`, or `L_A_B_0`) even when `-I` is passed. From Mermaid 11.14.0 on, none of its `url(#...)` references or CSS selectors target those ids. Older Mermaid leaves sequence, journey, and timeline marker ids (`arrowhead`, `filled-head`, `crosshead`) unprefixed and references them with `url(#...)`. Inline `auto`, or two of those diagrams in one document, can then attach arrows to the other copy. `mmdc` 11.14.0 is the first CLI release whose Mermaid dependency includes that prefix.
 
 ## Root SVG Background Rewrite
 

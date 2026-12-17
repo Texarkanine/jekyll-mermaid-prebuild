@@ -178,3 +178,15 @@ Implement inline SVG support alongside a clean v1.0.0 `output:` configuration bl
 * Insights
     - A later `/niko` resume must read this Level 1 field, not the Level 2 rework this cycle started from.
 
+## 2026-12-16 - BUILD - COMPLETE
+
+* Work completed
+    - Wrapped `Generator#build_inline_figure_html` in `{% raw %}...{% endraw %}`, and split every literal `{% endraw %}` in the SVG
+    - Removed the config migration script from `memory-bank/active/release-notes-v1.0.0.md` and replaced it with a before/after
+    - Recommended `mmdc` 11.14.0 or newer in `README.md` and qualified the unprefixed-id claim in `docs/architecture/svg-rendering-and-postprocessing.md`
+    - 494 RSpec examples, 0 failures, 526/526 lines. RuboCop clean on the changed Ruby files. Mutant `Generator*` 512/512 kills
+* Decisions made
+    - Emit a literal `{% endraw %}` as `{%` plus the rest of the tag. Liquid still parses `{%` inside `{{ }}` as a tag, so a single output variable cannot carry the whole closer
+* Insights
+    - One `{% endraw %}` in a spec leaves `String#sub` alive. The spec uses two occurrences so `gsub` is the method that passes
+

@@ -24,6 +24,8 @@ Pre-render [Mermaid](https://mermaid.js.org/) diagrams to static SVG during `jek
   mmdc --version
   ```
 
+Use `mmdc` 11.14.0 or newer. Older Mermaid leaves sequence, journey, and timeline marker ids unprefixed (`arrowhead`, `filled-head`, and `crosshead`), so an inline `auto` diagram, or two of those diagrams on one page, can attach arrows to the other copy.
+
 On Debian, Ubuntu, or WSL, headless Chromium may also need shared libraries; see [Puppeteer Cannot Launch Headless Chrome](#puppeteer-cannot-launch-headless-chrome) if `mmdc` fails to start.
 
 ## Installation

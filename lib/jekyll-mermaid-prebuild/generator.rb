@@ -76,35 +76,39 @@ module JekyllMermaidPrebuild
     # Build figure HTML that embeds SVG markup instead of linking to a file.
     #
     # Blank lines inside the figure are removed so Kramdown keeps the SVG in one HTML block.
+    # The figure is wrapped in a Liquid raw tag so label text such as `{{ }}` stays literal
+    # when Jekyll renders the page. A literal `{% endraw %}` inside the SVG is split so it
+    # cannot close that wrapper.
     #
     # @param svg_markup [String] light or only SVG document
     # @param dark_svg_markup [String, nil] dark SVG document when prefers-color-scheme is auto
     # @return [String] HTML figure element
     def build_inline_figure_html(svg_markup, dark_svg_markup: nil)
       light = without_blank_lines(svg_markup)
-      if dark_svg_markup
-        dark = without_blank_lines(dark_svg_markup)
-        return <<~HTML
-          <figure class="#{FIGURE_CLASS}">
-          <style>
-          .#{LIGHT_CLASS} { display: block; }
-          .#{DARK_CLASS} { display: none; }
-          @media (prefers-color-scheme: dark) {
-            .#{LIGHT_CLASS} { display: none; }
-            .#{DARK_CLASS} { display: block; }
-          }
-          </style>
-          <div class="#{LIGHT_CLASS}">#{light}</div>
-          <div class="#{DARK_CLASS}">#{dark}</div>
-          </figure>
-        HTML
-      end
-
-      <<~HTML
-        <figure class="#{FIGURE_CLASS}">
-        #{light}
-        </figure>
-      HTML
+      figure = if dark_svg_markup
+                 dark = without_blank_lines(dark_svg_markup)
+                 <<~HTML
+                   <figure class="#{FIGURE_CLASS}">
+                   <style>
+                   .#{LIGHT_CLASS} { display: block; }
+                   .#{DARK_CLASS} { display: none; }
+                   @media (prefers-color-scheme: dark) {
+                     .#{LIGHT_CLASS} { display: none; }
+                     .#{DARK_CLASS} { display: block; }
+                   }
+                   </style>
+                   <div class="#{LIGHT_CLASS}">#{light}</div>
+                   <div class="#{DARK_CLASS}">#{dark}</div>
+                   </figure>
+                 HTML
+               else
+                 <<~HTML
+                   <figure class="#{FIGURE_CLASS}">
+                   #{light}
+                   </figure>
+                 HTML
+               end
+      shield_from_liquid(figure)
     end
 
     private
@@ -168,6 +172,16 @@ module JekyllMermaidPrebuild
 
     def without_blank_lines(markup)
       markup.gsub(/\n\s*\n/, "\n")
+    end
+
+    # @param html [String] inline figure markup
+    # @return [String] figure wrapped so a later Liquid render leaves SVG text literal
+    def shield_from_liquid(html)
+      literal_endraw = "{% endraw %}"
+      raw_open = "{% raw %}"
+      # `{%` inside `{{ }}` is still a tag, so emit the closer as `{%` plus the remaining text.
+      split = "#{literal_endraw}{{ '{%' }} endraw %}#{raw_open}"
+      "#{raw_open}#{html.gsub(literal_endraw, split)}#{literal_endraw}"
     end
   end
 end
