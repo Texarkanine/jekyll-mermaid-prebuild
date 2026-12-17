@@ -101,9 +101,10 @@ module JekyllMermaidPrebuild
     ALLOWED_RENDER_THEMES = %i[default dark].freeze
 
     # @param theme [Symbol] :default (mermaid default theme) or :dark (mmdc -t dark)
+    # @param svg_id [String, nil] value for mmdc -I / --svgId; omitted when nil or empty
     # @return [Boolean] true if successful
     # @raise [ArgumentError] if theme is not supported
-    def self.render(mermaid_source, output_path, theme: :default)
+    def self.render(mermaid_source, output_path, theme: :default, svg_id: nil)
       raise ArgumentError, "unsupported mmdc theme #{theme.inspect}" unless ALLOWED_RENDER_THEMES.include?(theme)
 
       input_file = Tempfile.new(["mermaid", ".mmd"])
@@ -114,6 +115,7 @@ module JekyllMermaidPrebuild
 
         cmd = [MMDC_COMMAND, "-i", input_file.path, "-o", output_path, "-e", "svg"]
         cmd += ["-t", "dark"] if theme == :dark
+        cmd += ["-I", svg_id] if svg_id && !svg_id.empty?
         _stdout, _stderr, status = Open3.capture3(*cmd)
 
         status.success?

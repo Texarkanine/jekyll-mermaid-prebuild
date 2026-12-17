@@ -70,7 +70,7 @@ module JekyllMermaidPrebuild
       case status
       when :ok
         Jekyll.logger.info "MermaidPrebuild:", "Initialized (mmdc #{MmdcWrapper.version || "unknown version"})"
-        Jekyll.logger.info "MermaidPrebuild:", "Output directory: #{config.output_dir}"
+        Jekyll.logger.info "MermaidPrebuild:", output_line(config)
         site.data["mermaid_prebuild_enabled"] = true
         generator = Generator.new(config)
         site.data["mermaid_prebuild_generator"] = generator
@@ -144,6 +144,14 @@ module JekyllMermaidPrebuild
       svgs = site.data["mermaid_prebuild_svgs"]
       copy_svgs_to_site(site, config, svgs)
     end
+
+    def self.output_line(config)
+      return "Output directory: #{config.output_dir}" unless config.output_mode == :inline
+      return "Output mode: inline" unless config.prefers_color_scheme == :auto
+
+      "Output mode: inline (auto mode embeds both light and dark SVGs per diagram)"
+    end
+    private_class_method :output_line
   end
 end
 

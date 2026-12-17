@@ -9,6 +9,7 @@ module ConfigurationHelpers
     {
       cache_dir: cache_dir,
       output_dir: c::DEFAULT_OUTPUT_DIR,
+      output_mode: c::DEFAULT_OUTPUT_MODE,
       text_centering: true,
       overflow_protection: true,
       edge_label_padding: 0,
@@ -23,6 +24,7 @@ module ConfigurationHelpers
     {
       cache_dir: cache_dir,
       output_dir: c::DEFAULT_OUTPUT_DIR,
+      output_mode: c::DEFAULT_OUTPUT_MODE,
       enabled?: true,
       emoji_width_compensation: {},
       edge_label_padding: 0,

@@ -46,7 +46,7 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
     before do
       FileUtils.mkdir_p(cache_dir)
       figure_html = <<~HTML
-        <figure class="mermaid-diagram">
+        <figure class="jmp-diagram">
         <a href="/assets/svg/abc12345.svg"><img src="/assets/svg/abc12345.svg" alt="Mermaid Diagram"></a>
         </figure>
       HTML
@@ -527,13 +527,167 @@ RSpec.describe JekyllMermaidPrebuild::Processor do
 
         result, count, svgs = processor.process_content(content_with_two_blocks, site)
 
-        # Blocks are converted last-to-first for stable string offsets: the first
-        # generate call (returns nil) is the later "second" block; the second call succeeds for "first".
+        # Blocks are converted in document order, then spliced last-to-first for stable string offsets.
         expect(count).to eq(1)
-        expect(result).not_to include("```mermaid\nfirst\n```")
-        expect(result).to include("```mermaid\nsecond\n```")
+        expect(result).to include("```mermaid\nfirst\n```")
+        expect(result).not_to include("```mermaid\nsecond\n```")
         expect(mermaid_figures(result).size).to eq(1)
         expect(svgs).not_to be_empty
+      end
+    end
+
+    context "with identical mermaid blocks in file mode" do
+      it "reuses the same unsuffixed key for repeated blocks on one page" do
+        keys = []
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          keys << key
+          { key => File.join(cache_dir, "#{key}.svg") }
+        end
+        content = "```mermaid\ngraph TD\nA-->B\n```\n\n```mermaid\ngraph TD\nA-->B\n```\n"
+
+        _result, count, svgs = processor.process_content(content, site)
+
+        expect(count).to eq(2)
+        expect(keys.size).to eq(2)
+        expect(keys.uniq.size).to eq(1)
+        expect(keys.first).to match(/\A[a-f0-9]{8}\z/)
+        expect(svgs.keys).to eq([keys.first])
+      end
+    end
+
+    context "when output_mode is inline" do
+      let(:config) do
+        instance_double(
+          JekyllMermaidPrebuild::Configuration,
+          **configuration_processor_attrs(cache_dir, output_mode: :inline)
+        )
+      end
+
+      before do
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          path = File.join(cache_dir, "#{key}.svg")
+          File.write(path, "<svg><g/></svg>")
+          { key => path }
+        end
+        allow(generator).to receive(:build_inline_figure_html) do |svg, **_kwargs|
+          %(<figure class="jmp-diagram">#{svg}</figure>)
+        end
+      end
+
+      it "replaces the block with an inline figure and copies nothing" do
+        result, count, svgs = processor.process_content(content_with_mermaid, site)
+
+        expect(count).to eq(1)
+        expect(mermaid_figures(result).size).to eq(1)
+        expect(element_svgs(mermaid_figures(result).first).size).to eq(1)
+        expect(svgs).to eq({})
+        expect(generator).not_to have_received(:build_figure_html)
+        expect(generator).not_to have_received(:build_svg_url)
+      end
+
+      it "replaces every top-level block and still copies nothing" do
+        content = <<~MARKDOWN
+          ```mermaid
+          one
+          ```
+
+          ```mermaid
+          two
+          ```
+        MARKDOWN
+        result, count, svgs = processor.process_content(content, site)
+
+        expect(count).to eq(2)
+        expect(mermaid_figures(result).size).to eq(2)
+        expect(svgs).to eq({})
+      end
+
+      it "deduplicates two identical blocks on one page with a -2 suffix" do
+        keys = []
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          keys << key
+          path = File.join(cache_dir, "#{key}.svg")
+          File.write(path, %(<svg id="jmp-#{key}"><g/></svg>))
+          { key => path }
+        end
+        content = "```mermaid\ngraph TD\nA-->B\n```\n\n```mermaid\ngraph TD\nA-->B\n```\n"
+
+        result, count, svgs = processor.process_content(content, site)
+        ids = mermaid_figures(result).map { |fig| element_svgs(fig).first.attributes["id"] }
+
+        expect(count).to eq(2)
+        expect(svgs).to eq({})
+        expect(keys).to eq([keys.first, "#{keys.first}-2"])
+        expect(ids).to eq(["jmp-#{keys.first}", "jmp-#{keys.first}-2"])
+      end
+
+      it "numbers three identical blocks on one page in document order" do
+        keys = []
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          keys << key
+          path = File.join(cache_dir, "#{key}.svg")
+          File.write(path, %(<svg id="jmp-#{key}"><g/></svg>))
+          { key => path }
+        end
+        block_md = "```mermaid\ngraph TD\nA-->B\n```\n"
+        content = [block_md, block_md, block_md].join("\n")
+
+        result, count, = processor.process_content(content, site)
+        ids = mermaid_figures(result).map { |fig| element_svgs(fig).first.attributes["id"] }
+
+        expect(count).to eq(3)
+        expect(keys).to eq([keys.first, "#{keys.first}-2", "#{keys.first}-3"])
+        expect(ids).to eq(["jmp-#{keys.first}", "jmp-#{keys.first}-2", "jmp-#{keys.first}-3"])
+      end
+
+      it "uses the unsuffixed key on separate pages" do
+        keys = []
+        allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+          keys << key
+          path = File.join(cache_dir, "#{key}.svg")
+          File.write(path, %(<svg id="jmp-#{key}"><g/></svg>))
+          { key => path }
+        end
+
+        processor.process_content(content_with_mermaid, site)
+        processor.process_content(content_with_mermaid, site)
+
+        expect(keys.size).to eq(2)
+        expect(keys.uniq.size).to eq(1)
+        expect(keys.first).to match(/\A[a-f0-9]{8}\z/)
+      end
+
+      context "when prefers_color_scheme is auto" do
+        let(:config) do
+          instance_double(
+            JekyllMermaidPrebuild::Configuration,
+            **configuration_processor_attrs(cache_dir, output_mode: :inline, prefers_color_scheme: :auto)
+          )
+        end
+
+        it "deduplicates light and dark stems for repeated identical blocks" do
+          allow(generator).to receive(:generate) do |_source, key, **_kwargs|
+            light_path = File.join(cache_dir, "#{key}.svg")
+            dark_path = File.join(cache_dir, "#{key}-dark.svg")
+            File.write(light_path, %(<svg id="jmp-#{key}"><g/></svg>))
+            File.write(dark_path, %(<svg id="jmp-#{key}-dark"><g/></svg>))
+            { key => light_path, "#{key}-dark" => dark_path }
+          end
+          allow(generator).to receive(:build_inline_figure_html) do |light, dark_svg_markup:|
+            %(<figure class="jmp-diagram">#{light}#{dark_svg_markup}</figure>)
+          end
+          content = "```mermaid\ngraph TD\nA-->B\n```\n\n```mermaid\ngraph TD\nA-->B\n```\n"
+
+          result, count, svgs = processor.process_content(content, site)
+          ids = mermaid_figures(result).flat_map { |fig| element_svgs(fig).map { |s| s.attributes["id"] } }
+
+          expect(count).to eq(2)
+          expect(svgs).to eq({})
+          expect(ids.uniq.size).to eq(4)
+          expect(ids[1]).to eq("#{ids[0]}-dark")
+          expect(ids[2]).to eq("#{ids[0]}-2")
+          expect(ids[3]).to eq("#{ids[0]}-2-dark")
+        end
       end
     end
 
