@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/Texarkanine/jekyll-mermaid-prebuild/compare/v1.0.0...v1.0.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** bump addressable from 2.9.0 to 2.10.0 ([#72](https://github.com/Texarkanine/jekyll-mermaid-prebuild/issues/72)) ([377cc49](https://github.com/Texarkanine/jekyll-mermaid-prebuild/commit/377cc498711ec7c176903d81e6475e0a2d4641c5))
+* **deps:** bump concurrent-ruby from 1.3.6 to 1.3.7 ([#73](https://github.com/Texarkanine/jekyll-mermaid-prebuild/issues/73)) ([8f730bf](https://github.com/Texarkanine/jekyll-mermaid-prebuild/commit/8f730bf46935b0b36192dabb501df4e15b24e437))
+
 ## [1.0.0](https://github.com/Texarkanine/jekyll-mermaid-prebuild/compare/v0.7.0...v1.0.0) (2026-12-17)
 
 
